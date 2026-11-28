@@ -104,6 +104,8 @@ class TestWorldGraph(unittest.TestCase):
         self.assertEqual(match_ocr_zone("Devil's Crossing"), "Devil's Crossing")
         self.assertEqual(match_ocr_zone("Devil's Crossmg"), "Devil's Crossing")
         self.assertEqual(match_ocr_zone("Local Map | Homestcad"), "Homestead")
+        self.assertEqual(match_ocr_zone("Kymon's Sanctuary"), "Sorrow's Bastion")
+        self.assertEqual(match_ocr_zone("Kpmon'G Sanctuarp"), "Sorrow's Bastion")
         self.assertEqual(match_ocr_zone("Tomb of the Heretic"), "Korvan Sands")
         self.assertIsNone(match_ocr_zone("xyz"))
 

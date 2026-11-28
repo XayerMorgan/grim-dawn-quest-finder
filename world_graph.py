@@ -454,6 +454,26 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
         "Head north-west from Blood Grove along the road toward Darkvale Village to find Bolvar.",
         None,
     ),
+    "kymon's sanctuary": (
+        "Sorrow's Bastion",
+        "Inside Kymon's Chosen enclave at Sorrow's Bastion.",
+        None,
+    ),
+    "order of death's vigil": (
+        "Sorrow's Bastion",
+        "Inside the Order of Death's Vigil sanctuary at Sorrow's Bastion.",
+        None,
+    ),
+    "fort ikon armory": (
+        "Fort Ikon",
+        "Inside the Fort Ikon Armory.",
+        None,
+    ),
+    "fort ikon prison": (
+        "Fort Ikon",
+        "Inside the Fort Ikon prison.",
+        None,
+    ),
     "father kymon": (
         "Sorrow's Bastion",
         "Speak with Father Kymon inside the Kymon's Chosen sanctuary at Sorrow's Bastion.",

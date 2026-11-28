@@ -19,7 +19,8 @@ from PIL import Image, ImageEnhance, ImageGrab, ImageOps
 import world_graph as wg
 
 _PS_OCR_SCRIPT = r"""
-param([string]$ImgPath)
+$ImgPath = $env:GD_OCR_IMG
+if (-not $ImgPath -or -not (Test-Path $ImgPath)) { exit 0 }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
@@ -97,6 +98,7 @@ def run_windows_ocr(image: Image.Image) -> str:
         prepared.save(tmp_path, format="PNG")
 
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        env = dict(os.environ, GD_OCR_IMG=str(tmp_path))
         proc = subprocess.run(
             [
                 "powershell",
@@ -104,12 +106,11 @@ def run_windows_ocr(image: Image.Image) -> str:
                 "-NonInteractive",
                 "-Command",
                 _PS_OCR_SCRIPT,
-                "-ImgPath",
-                str(tmp_path),
             ],
+            env=env,
             capture_output=True,
             text=True,
-            timeout=6,
+            timeout=8,
             creationflags=creationflags,
         )
         return (proc.stdout or "").strip()
@@ -132,7 +133,8 @@ def match_ocr_zone(ocr_text: str) -> str | None:
     if direct:
         return direct[0]
 
-    # 2. Fuzzy match per line / sliding n-gram against known hub names (handles slight OCR noise)
+    # 2. Fuzzy match per line / sliding n-gram against BOTH hubs AND landmarks
+    # (handles slight OCR noise like "Kpmon'G Sanctuarp" -> "Kymon's Sanctuary" -> "Sorrow's Bastion")
     norm_text = wg.normalize_place(ocr_text)
     tokens = [t for t in norm_text.replace("|", " ").split() if len(t) >= 2]
     candidates: list[str] = []
@@ -140,18 +142,22 @@ def match_ocr_zone(ocr_text: str) -> str | None:
         for i in range(len(tokens) - n + 1):
             candidates.append(" ".join(tokens[i : i + n]))
 
-    hub_norms = list(wg.HUB_BY_NORM.keys())
+    target_map: dict[str, str] = dict(wg.HUB_BY_NORM)
+    for lm, (hub, _note, _xy) in wg.LANDMARKS.items():
+        target_map.setdefault(lm, hub)
+    all_keys = list(target_map.keys())
+
     best_hub: str | None = None
     best_ratio = 0.0
     for cand in candidates:
         if len(cand) < 5:
             continue
-        matches = difflib.get_close_matches(cand, hub_norms, n=1, cutoff=0.80)
+        matches = difflib.get_close_matches(cand, all_keys, n=1, cutoff=0.74)
         if matches:
             ratio = difflib.SequenceMatcher(None, cand, matches[0]).ratio()
             if ratio > best_ratio:
                 best_ratio = ratio
-                best_hub = wg.HUB_BY_NORM[matches[0]]
+                best_hub = target_map[matches[0]]
     return best_hub
 
 
@@ -163,12 +169,12 @@ def detect_grim_dawn_zone() -> dict:
     left, top, right, bottom = rect
     w = right - left
     h = bottom - top
-    # Capture top-center band where Grim Dawn shows Local Map title bar & area entry banners.
+    # Capture top header band across the game window (covers both centered & left-aligned Local Map headers).
     crop_box = (
-        left + int(w * 0.05),
+        left + int(w * 0.04),
         top + int(h * 0.02),
-        left + int(w * 0.68),
-        top + int(h * 0.20),
+        left + int(w * 0.96),
+        top + int(h * 0.22),
     )
     try:
         shot = ImageGrab.grab(bbox=crop_box, all_screens=True)
