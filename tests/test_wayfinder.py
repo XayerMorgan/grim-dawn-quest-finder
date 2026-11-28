@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import world_graph as wg
 from gd_formats import clean_text, lz4_block_decompress
-from screen_ocr import match_ocr_zone
+from screen_ocr import match_ocr_detail, match_ocr_zone
 
 
 class TestWorldGraph(unittest.TestCase):
@@ -114,6 +114,11 @@ class TestWorldGraph(unittest.TestCase):
         self.assertEqual(match_ocr_zone("Kymon's Sanctuary"), "Sorrow's Bastion")
         self.assertEqual(match_ocr_zone("Kpmon'G Sanctuarp"), "Sorrow's Bastion")
         self.assertEqual(match_ocr_zone("Tomb of the Heretic"), "Korvan Sands")
+        conflag = match_ocr_detail("angerous omam Cbe Conflagration")
+        self.assertIsNotNone(conflag)
+        self.assertEqual(conflag["hub"], "Homestead")
+        self.assertEqual(conflag["label"], "Conflagration")
+        self.assertIsNotNone(conflag["xy"])
         self.assertIsNone(match_ocr_zone("xyz"))
 
 

@@ -126,17 +126,22 @@ def run_windows_ocr(image: Image.Image) -> str:
                 pass
 
 
-def match_ocr_zone(ocr_text: str) -> str | None:
-    """Resolve raw OCR text to a canonical hub name (exact, landmark, or fuzzy match)."""
+def match_ocr_detail(ocr_text: str) -> dict | None:
+    """Resolve raw OCR text to {hub, label, xy} so sub-zones like Conflagration display accurately."""
     if not ocr_text or len(ocr_text.strip()) < 4:
         return None
     # 1. Exact hub or landmark match first
-    direct = wg.match_label(ocr_text)
-    if direct:
-        return direct[0]
+    key = wg.normalize_place(ocr_text)
+    cleaned = key.replace(",", " ").replace(".", " ").replace(";", " ").replace(":", " ")
+    padded = f" {' '.join(cleaned.split())} "
+    for landmark, (hub, _note, xy) in wg._LANDMARKS_ORDERED:
+        if f" {landmark} " in padded:
+            return {"hub": hub, "label": landmark.title(), "xy": list(xy) if xy else None}
+    for norm, hub in wg._HUBS_ORDERED:
+        if f" {norm} " in padded:
+            return {"hub": hub, "label": hub, "xy": None}
 
-    # 2. Fuzzy match per line / sliding n-gram against BOTH hubs AND landmarks
-    # (handles slight OCR noise like "Kpmon'G Sanctuarp" -> "Kymon's Sanctuary" -> "Sorrow's Bastion")
+    # 2. Fuzzy match per sliding n-gram against BOTH hubs AND landmarks
     norm_text = wg.normalize_place(ocr_text)
     tokens = [t for t in norm_text.replace("|", " ").split() if len(t) >= 2]
     candidates: list[str] = []
@@ -144,12 +149,14 @@ def match_ocr_zone(ocr_text: str) -> str | None:
         for i in range(len(tokens) - n + 1):
             candidates.append(" ".join(tokens[i : i + n]))
 
-    target_map: dict[str, str] = dict(wg.HUB_BY_NORM)
-    for lm, (hub, _note, _xy) in wg.LANDMARKS.items():
-        target_map.setdefault(lm, hub)
+    target_map: dict[str, dict] = {
+        norm: {"hub": hub, "label": hub, "xy": None} for norm, hub in wg.HUB_BY_NORM.items()
+    }
+    for lm, (hub, _note, xy) in wg.LANDMARKS.items():
+        target_map.setdefault(lm, {"hub": hub, "label": lm.title(), "xy": list(xy) if xy else None})
     all_keys = list(target_map.keys())
 
-    best_hub: str | None = None
+    best: dict | None = None
     best_ratio = 0.0
     for cand in candidates:
         if len(cand) < 5:
@@ -159,8 +166,14 @@ def match_ocr_zone(ocr_text: str) -> str | None:
             ratio = difflib.SequenceMatcher(None, cand, matches[0]).ratio()
             if ratio > best_ratio:
                 best_ratio = ratio
-                best_hub = target_map[matches[0]]
-    return best_hub
+                best = target_map[matches[0]]
+    return best
+
+
+def match_ocr_zone(ocr_text: str) -> str | None:
+    """Resolve raw OCR text to a canonical hub name (backwards-compatible helper)."""
+    detail = match_ocr_detail(ocr_text)
+    return detail["hub"] if detail else None
 
 
 def _encode_preview(img: Image.Image, max_width: int = 380) -> str:
@@ -208,11 +221,13 @@ def detect_grim_dawn_zone() -> dict:
 
     preview = _encode_preview(shot)
     raw = run_windows_ocr(shot)
-    zone = match_ocr_zone(raw)
+    detail = match_ocr_detail(raw)
     return {
-        "found": zone is not None,
-        "zone": zone,
+        "found": detail is not None,
+        "zone": detail["hub"] if detail else None,
+        "label": detail["label"] if detail else None,
+        "xy": detail["xy"] if detail else None,
         "raw": raw,
         "preview": preview,
-        "reason": "" if zone else "No zone name matched in header (press M to open Local Map)",
+        "reason": "" if detail else "No zone name matched in header (press M to open Local Map)",
     }

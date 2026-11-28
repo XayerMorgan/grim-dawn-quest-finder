@@ -40,6 +40,8 @@ class DesktopApi:
         self._window: webview.Window | None = None
         self._ocr_enabled = bool(service.settings.get("live_ocr", False))
         self._ocr_zone: str | None = None
+        self._ocr_label: str | None = None
+        self._ocr_xy: list[float] | None = None
         self._ocr_raw: str = ""
         self._ocr_preview: str = ""
         self._ocr_last_msg: str = ""
@@ -60,7 +62,9 @@ class DesktopApi:
             self._ocr_raw = res.get("raw") or ""
             if res.get("found") and res.get("zone"):
                 self._ocr_zone = res["zone"]
-                self._ocr_last_msg = f"Matched: {res['zone']}"
+                self._ocr_label = res.get("label") or res["zone"]
+                self._ocr_xy = res.get("xy")
+                self._ocr_last_msg = f"Matched: {self._ocr_label}"
             elif res.get("reason"):
                 self._ocr_last_msg = res["reason"]
 
@@ -90,9 +94,24 @@ class DesktopApi:
             if used_ocr and snap.get("ok") and snap.get("where"):
                 snap["where"]["source"] = "ocr"
                 snap["where"]["overridden"] = True
+                if self._ocr_label:
+                    snap["where"]["display_area"] = self._ocr_label
+                if self._ocr_xy:
+                    snap["where"]["xy"] = self._ocr_xy
+                # If already inside the exact quest sub-zone (e.g. Conflagration), update route text
+                sub = (self._ocr_label or "").strip().lower()
+                if sub:
+                    for step in snap.get("steps", []):
+                        plan = step.get("plan") or {}
+                        target_lbl = (step.get("place") or plan.get("label") or "").strip().lower()
+                        if target_lbl and target_lbl == sub:
+                            note = plan.get("note") or ""
+                            step["route"] = f"You are already in {self._ocr_label}." + (f" {note}" if note else "")
+                            plan["at_subzone"] = True
             snap["ocr"] = {
                 "enabled": self._ocr_enabled,
-                "zone": self._ocr_zone,
+                "zone": self._ocr_label or self._ocr_zone,
+                "hub": self._ocr_zone,
                 "raw": self._ocr_raw,
                 "preview": self._ocr_preview,
                 "message": self._ocr_last_msg,
@@ -110,6 +129,8 @@ class DesktopApi:
             self._ocr_enabled = flag
             if not flag:
                 self._ocr_zone = None
+                self._ocr_label = None
+                self._ocr_xy = None
                 self._ocr_raw = ""
                 self._ocr_preview = ""
                 self._ocr_last_msg = ""
