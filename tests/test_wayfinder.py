@@ -1,0 +1,104 @@
+"""Unit tests for Grim Dawn Quest Finder wayfinding engine."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import world_graph as wg
+from gd_formats import clean_text, lz4_block_decompress
+
+
+class TestWorldGraph(unittest.TestCase):
+    def test_all_road_endpoints_have_coordinates_and_region(self) -> None:
+        for a, b in wg.ROAD:
+            self.assertIn(a, wg.MAP_POS, f"Missing MAP_POS for {a}")
+            self.assertIn(b, wg.MAP_POS, f"Missing MAP_POS for {b}")
+            self.assertIn(a, wg.HUB_REGION, f"Missing HUB_REGION for {a}")
+            self.assertIn(b, wg.HUB_REGION, f"Missing HUB_REGION for {b}")
+
+    def test_expansion_tags_resolve(self) -> None:
+        self.assertEqual(wg.resolve_hub("tagGDX1RiftUgdenbogVillage", {}), "Barrowholm")
+        self.assertEqual(wg.resolve_hub("tagGDX1RiftMalmouthInner", {}), "Malmouth Crown Hill")
+        self.assertEqual(wg.resolve_hub("tagGDX2RiftWitchGodBase", {}), "Conclave of the Three")
+        self.assertEqual(wg.resolve_hub("tagGDX2RiftKorvanCity", {}), "Korvan City")
+        self.assertEqual(wg.resolve_hub("riftgatemap1_a04a.dbr", {}), "Burrwitch Village")
+
+    def test_necropolis_interior_routing(self) -> None:
+        step = {
+            "id": 1,
+            "area": "The Chthonic Menace",
+            "name": "The Necropolis",
+            "place": "Necropolis",
+            "lines": ["Secure the Inner Necropolis Riftgate"],
+            "detail": "Sneak in and secure a riftgate deep inside the Necropolis.",
+        }
+        where = {
+            "area": "Homestead",
+            "known": True,
+            "crucible": False,
+            "unlocked": {"Homestead", "Fort Ikon", "Gates of Necropolis"},
+        }
+        plan = wg.route_plan(step, where)
+        self.assertEqual(plan["goal"], "Necropolis Interior")
+        self.assertTrue(plan["reachable"])
+        self.assertTrue(plan["rift"])
+        self.assertEqual(plan["path"], ["Gates of Necropolis", "Necropolis Interior"])
+        text = wg.route_text(step, where)
+        self.assertIn("Gates of Necropolis", text)
+        self.assertIn("east", text)
+        self.assertIn("Necropolis Interior", text)
+
+    def test_conflagration_when_already_in_homestead(self) -> None:
+        step = {
+            "id": 2,
+            "area": "Homestead",
+            "name": "Lost Armaments",
+            "place": "Conflagration",
+            "lines": ["Recover the Lost Cannons in the Conflagration"],
+            "detail": "",
+        }
+        where = {
+            "area": "Homestead",
+            "known": True,
+            "crucible": False,
+            "unlocked": {"Homestead"},
+        }
+        plan = wg.route_plan(step, where)
+        self.assertEqual(plan["goal"], "Homestead")
+        self.assertFalse(plan["rift"])
+        self.assertIsNotNone(plan["landmark_xy"])
+        text = wg.route_text(step, where)
+        self.assertIn("already in Homestead", text)
+        self.assertIn("Conflagration", text)
+
+    def test_compass_bearings_match_cairn_geography(self) -> None:
+        self.assertEqual(wg.compass_bearing("Devil's Crossing", "Lower Crossing"), "north-east")
+        self.assertEqual(wg.compass_bearing("Devil's Crossing", "Arkovian Foothills"), "north-west")
+        self.assertEqual(wg.compass_bearing("Fort Ikon", "Plains of Strife"), "east")
+        self.assertEqual(wg.compass_bearing("Gates of Necropolis", "Necropolis Interior"), "east")
+
+    def test_bounty_table_matches(self) -> None:
+        step = {
+            "id": 3,
+            "area": "Bounties",
+            "name": "Bounty: Fleshwarped",
+            "place": "",
+            "lines": ["Return to the Black Legion Bounty Table"],
+            "detail": "",
+        }
+        goal, note, _label, _xy = wg.destination_for(step)
+        self.assertEqual(goal, "Fort Ikon")
+        self.assertIn("Bounty Table", note)
+
+    def test_clean_text_and_lz4_literals(self) -> None:
+        self.assertEqual(clean_text("Hello {^n}  world {^w}!"), "Hello\nworld !")
+        # Raw LZ4 block: 5 literals ("hello"), token = (5 << 4) | 0 = 0x50
+        self.assertEqual(lz4_block_decompress(b"\x50hello", 5), b"hello")
+
+
+if __name__ == "__main__":
+    unittest.main()

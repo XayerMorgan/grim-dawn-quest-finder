@@ -1,0 +1,9 @@
+# Python & PyInstaller build artifacts
+__pycache__/
+*.py[cod]
+build/
+*.spec
+
+# User-specific runtime settings (keep personal save/character preferences local)
+settings.json
+dist/settings.json
