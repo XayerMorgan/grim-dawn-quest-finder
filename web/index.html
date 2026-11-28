@@ -161,10 +161,10 @@
       overflow: hidden;
     }
 
-    @media (max-width: 820px) {
+    @media (max-width: 920px) {
       .workspace {
         grid-template-columns: 1fr;
-        grid-template-rows: minmax(280px, 1fr) minmax(260px, 1fr);
+        grid-template-rows: minmax(260px, 1.05fr) minmax(240px, 1fr);
       }
     }
 
@@ -535,6 +535,7 @@
             <button type="button" id="tabKorvan" aria-pressed="false">Korvan Basin (Act 7)</button>
           </div>
           <div class="controls">
+            <select id="locSelect" aria-label="Current location override" title="Set current location if Grim Dawn hasn't saved yet"></select>
             <button type="button" id="zoomOut" aria-label="Zoom out map">−</button>
             <button type="button" id="zoomReset" aria-label="Reset map view">Reset</button>
             <button type="button" id="zoomIn" aria-label="Zoom in map">+</button>
@@ -542,7 +543,7 @@
         </div>
 
         <div class="map-stage" id="mapStage">
-          <svg id="mapSvg" viewBox="0 0 1000 720" role="img" aria-label="Cairn quest route map"></svg>
+          <svg id="mapSvg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cairn quest route map"></svg>
           <div class="map-tooltip" id="mapTooltip" role="tooltip"></div>
         </div>
 
@@ -611,6 +612,7 @@
       dragStart: null,
       selectedChar: null,
       selectedDiff: null,
+      overrideArea: null,
       fetching: false,
       saveTimer: null,
       pendingPatch: {},
@@ -651,6 +653,7 @@
       closeHelpBtn: document.getElementById("closeHelpBtn"),
       tabCairn: document.getElementById("tabCairn"),
       tabKorvan: document.getElementById("tabKorvan"),
+      locSelect: document.getElementById("locSelect"),
       zoomIn: document.getElementById("zoomIn"),
       zoomOut: document.getElementById("zoomOut"),
       zoomReset: document.getElementById("zoomReset"),
@@ -917,8 +920,12 @@
           });
         }
         node.style.cursor = "pointer";
+        node.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setOverrideArea(name);
+        });
         node.addEventListener("mousemove", e => showTooltip(e,
-          `<strong>${name}</strong><br>${isUnlocked ? "Unlocked Riftgate" : "Locked Riftgate"}`
+          `<strong>${name}</strong><br>${isUnlocked ? "Unlocked Riftgate" : "Locked Riftgate"}<br><span style="color:#f0cb7e">Click to set as your location</span>`
         ));
         node.addEventListener("mouseleave", hideTooltip);
         hubGroup.appendChild(node);
@@ -1141,21 +1148,57 @@
       els.diffSelect.style.display = diffs.length > 1 ? "" : "none";
     }
 
+    function setOverrideArea(hubName) {
+      state.overrideArea = hubName || null;
+      fetchState(true);
+    }
+
+    function syncLocationPicker(data) {
+      const sel = els.locSelect;
+      const hubs = (data.map && data.map.hubs) || {};
+      const where = data.where || {};
+      const savedLabel = where.saved_area || "unknown";
+      sel.innerHTML = "";
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "";
+      autoOpt.textContent = `You: Auto (${savedLabel})`;
+      if (!state.overrideArea) autoOpt.selected = true;
+      sel.appendChild(autoOpt);
+
+      const names = Object.keys(hubs).sort((a, b) => a.localeCompare(b));
+      for (const name of names) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = `I'm in: ${name}`;
+        if (state.overrideArea === name) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
     async function fetchState(force = false) {
       if (state.fetching && !force) return;
       state.fetching = true;
       try {
         let data;
         if (hasDesktopApi()) {
-          data = await callDesktop(() => window.pywebview.api.get_state(state.selectedChar, state.selectedDiff));
+          data = await callDesktop(() => window.pywebview.api.get_state(
+            state.selectedChar, state.selectedDiff, state.overrideArea
+          ));
         } else {
           const params = new URLSearchParams();
           if (state.selectedChar) params.set("character", state.selectedChar);
           if (state.selectedDiff) params.set("difficulty", state.selectedDiff);
+          if (state.overrideArea) params.set("override_area", state.overrideArea);
           const res = await fetch(`/api/state?${params.toString()}`, { cache: "no-store" });
           data = await res.json();
         }
         const firstLoad = state.data === null;
+        // If Grim Dawn wrote a brand-new save on disk, automatically clear any manual override.
+        if (!firstLoad && state.overrideArea && data.stamp && state.lastStamp && data.stamp !== state.lastStamp) {
+          state.overrideArea = null;
+          state.fetching = false;
+          return fetchState(true);
+        }
         if (!force && !firstLoad && data.stamp && data.stamp === state.lastStamp) {
           return;
         }
@@ -1176,10 +1219,13 @@
         }
 
         syncPickers(data);
+        syncLocationPicker(data);
 
         if (data.ok) {
           const where = data.where || {};
-          const loc = where.crucible ? "Crucible" : (where.area || "Area not in last save");
+          const loc = where.crucible
+            ? "Crucible"
+            : (where.area ? (where.overridden ? `${where.area} (manual)` : where.area) : "Area not in last save");
           els.statusDot.className = "status-dot";
           els.statusText.textContent =
             `${data.character.name} · ${data.difficulty} · ${loc} · ${where.unlocked.length} gates · ${data.saved_age}`;
@@ -1238,6 +1284,7 @@
 
     els.tabCairn.addEventListener("click", () => setRegion("cairn", true));
     els.tabKorvan.addEventListener("click", () => setRegion("korvan", true));
+    els.locSelect.addEventListener("change", () => setOverrideArea(els.locSelect.value));
 
     els.zoomIn.addEventListener("click", () => { state.zoom = Math.min(3, state.zoom * 1.25); updateViewBox(); });
     els.zoomOut.addEventListener("click", () => { state.zoom = Math.max(0.75, state.zoom / 1.25); updateViewBox(); });

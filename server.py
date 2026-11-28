@@ -57,8 +57,13 @@ def create_handler(service: WayfinderService):
                 qs = parse_qs(parsed.query)
                 character = qs.get("character", [None])[0]
                 difficulty = qs.get("difficulty", [None])[0]
+                override_area = qs.get("override_area", [None])[0]
                 with lock:
-                    snap = service.snapshot(character=character, difficulty=difficulty)
+                    snap = service.snapshot(
+                        character=character,
+                        difficulty=difficulty,
+                        override_area=override_area,
+                    )
                 self._send_json(snap)
                 return
             if parsed.path == "/api/health":

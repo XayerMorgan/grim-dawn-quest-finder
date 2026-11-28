@@ -603,7 +603,12 @@ class WayfinderService:
                     return name, path
         return self.character_rows[0]
 
-    def snapshot(self, character: str | None = None, difficulty: str | None = None) -> dict:
+    def snapshot(
+        self,
+        character: str | None = None,
+        difficulty: str | None = None,
+        override_area: str | None = None,
+    ) -> dict:
         """Return complete state payload for the HTML/SVG companion UI."""
         self.refresh_characters()
         char_list = [
@@ -678,6 +683,14 @@ class WayfinderService:
             }
 
         where = read_where(folder, chosen_diff, self.world, self.rift_names, self.spawns)
+        saved_area = where["area"]
+        overridden = False
+        if override_area and override_area in MAP_POS:
+            where["area"] = override_area
+            where["region"] = HUB_REGION.get(override_area, "cairn")
+            where["known"] = True
+            where["crucible"] = False
+            overridden = True
         steps = active_steps(self.catalog, quests)
         for step in steps:
             if not step["place"]:
@@ -695,6 +708,8 @@ class WayfinderService:
             "difficulty": chosen_diff,
             "where": {
                 "area": where["area"],
+                "saved_area": saved_area,
+                "overridden": overridden,
                 "region": where["region"],
                 "known": where["known"],
                 "crucible": where["crucible"],

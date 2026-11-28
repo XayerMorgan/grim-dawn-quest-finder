@@ -31,9 +31,18 @@ class DesktopApi:
     def attach_window(self, window: webview.Window) -> None:
         self._window = window
 
-    def get_state(self, character: str | None = None, difficulty: str | None = None) -> dict:
+    def get_state(
+        self,
+        character: str | None = None,
+        difficulty: str | None = None,
+        override_area: str | None = None,
+    ) -> dict:
         with self._lock:
-            return self._service.snapshot(character=character, difficulty=difficulty)
+            return self._service.snapshot(
+                character=character,
+                difficulty=difficulty,
+                override_area=override_area,
+            )
 
     def save_settings(self, patch: dict) -> dict:
         if not isinstance(patch, dict):
