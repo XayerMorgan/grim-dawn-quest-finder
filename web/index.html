@@ -229,6 +229,36 @@
       display: block;
     }
 
+    .compass-hud {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      width: 4.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+      padding: 0.35rem 0.3rem 0.25rem;
+      background: rgba(16, 12, 9, 0.88);
+      border: 1px solid var(--card-edge);
+      border-radius: 10px;
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+    }
+    .compass-hud svg {
+      width: 3.4rem;
+      height: 3.4rem;
+      display: block;
+    }
+    .compass-bearing {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
     .map-tooltip {
       position: absolute;
       pointer-events: none;
@@ -597,6 +627,23 @@
 
         <div class="map-stage" id="mapStage">
           <svg id="mapSvg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cairn quest route map"></svg>
+          <div class="compass-hud" id="compassHud" aria-label="Compass rose, North is up">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="24" fill="#140e0a" stroke="#7a5e3f" stroke-width="1.5" />
+              <line x1="32" y1="10" x2="32" y2="54" stroke="#3c2e20" stroke-width="1" />
+              <line x1="10" y1="32" x2="54" y2="32" stroke="#3c2e20" stroke-width="1" />
+              <text x="32" y="9" text-anchor="middle" fill="#f0cb7e" font-size="9" font-weight="800">N</text>
+              <text x="58" y="35" text-anchor="middle" fill="#b8a68e" font-size="8" font-weight="700">E</text>
+              <text x="32" y="62" text-anchor="middle" fill="#b8a68e" font-size="8" font-weight="700">S</text>
+              <text x="6" y="35" text-anchor="middle" fill="#b8a68e" font-size="8" font-weight="700">W</text>
+              <g id="compassNeedle" transform="rotate(0 32 32)">
+                <polygon points="32,12 36,32 32,29 28,32" fill="#f0cb7e" />
+                <polygon points="32,52 35,32 32,35 29,32" fill="#5c4630" />
+                <circle cx="32" cy="32" r="3" fill="#3df59b" stroke="#140e0a" stroke-width="1" />
+              </g>
+            </svg>
+            <span class="compass-bearing" id="compassBearing">N ↑</span>
+          </div>
           <div class="map-tooltip" id="mapTooltip" role="tooltip"></div>
         </div>
 
@@ -720,6 +767,8 @@
       zoomReset: document.getElementById("zoomReset"),
       mapStage: document.getElementById("mapStage"),
       mapSvg: document.getElementById("mapSvg"),
+      compassNeedle: document.getElementById("compassNeedle"),
+      compassBearing: document.getElementById("compassBearing"),
       mapTooltip: document.getElementById("mapTooltip"),
       ocrStrip: document.getElementById("ocrStrip"),
       ocrThumb: document.getElementById("ocrThumb"),
@@ -890,14 +939,7 @@
       }
       svg.appendChild(landGroup);
 
-      // Subtle North compass (top-right inside safe padding; region name is already in the tab bar)
-      const compass = svgEl("g", { transform: `translate(${SVG_W - 44}, 38)` });
-      compass.appendChild(svgEl("line", { x1: 0, y1: 14, x2: 0, y2: -14, stroke: "#c2b29d", "stroke-width": 2 }));
-      compass.appendChild(svgEl("polygon", { points: "0,-18 -5,-8 5,-8", fill: "#f0cb7e" }));
-      const nTxt = svgEl("text", { x: 0, y: -22, "text-anchor": "middle", fill: "#f0cb7e", "font-size": 12, "font-weight": 700 });
-      nTxt.textContent = "N";
-      compass.appendChild(nTxt);
-      svg.appendChild(compass);
+      // (Fixed North-up Compass Rose HUD lives outside the zoomed SVG in .compass-hud)
 
       // Roads (WCAG 1.4.11 compliant contrast on landmass)
       const roadGroup = svgEl("g");
@@ -1102,7 +1144,42 @@
         svg.appendChild(youG);
       }
 
+      updateCompassHud(hubs, where, step, region);
       updateViewBox();
+    }
+
+    function updateCompassHud(hubs, where, step, region) {
+      let fromXy = null;
+      let toXy = null;
+      if (step && step.plan && step.plan.region === region) {
+        const plan = step.plan;
+        const path = (plan.path || []).filter(h => hubs[h] && hubs[h].region === region);
+        // Point along the next walking leg (or from YOU to target if already at goal hub with a landmark)
+        if (path.length >= 2) {
+          fromXy = [hubs[path[0]].x, hubs[path[0]].y];
+          toXy = [hubs[path[1]].x, hubs[path[1]].y];
+        } else if (plan.landmark_xy && plan.goal && hubs[plan.goal]) {
+          fromXy = [hubs[plan.goal].x, hubs[plan.goal].y];
+          toXy = plan.landmark_xy;
+        } else if (where.area && hubs[where.area] && hubs[where.area].region === region && plan.goal && hubs[plan.goal]) {
+          fromXy = [hubs[where.area].x, hubs[where.area].y];
+          toXy = [hubs[plan.goal].x, hubs[plan.goal].y];
+        }
+      }
+      if (!fromXy || !toXy || (Math.abs(toXy[0] - fromXy[0]) < 0.01 && Math.abs(toXy[1] - fromXy[1]) < 0.01)) {
+        els.compassNeedle.setAttribute("transform", "rotate(0 32 32)");
+        els.compassBearing.textContent = "N ↑";
+        return;
+      }
+      const dx = toXy[0] - fromXy[0];
+      const dy = toXy[1] - fromXy[1]; // screen y grows south
+      // Clockwise degrees from North (0 = N, 90 = E, 180 = S, 270 = W)
+      let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+      if (deg < 0) deg += 360;
+      const labels = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const dir = labels[Math.round(deg / 45) % 8];
+      els.compassNeedle.setAttribute("transform", `rotate(${deg.toFixed(1)} 32 32)`);
+      els.compassBearing.textContent = `GO ${dir}`;
     }
 
     function renderQuests() {

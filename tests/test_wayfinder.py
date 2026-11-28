@@ -79,8 +79,15 @@ class TestWorldGraph(unittest.TestCase):
     def test_compass_bearings_match_cairn_geography(self) -> None:
         self.assertEqual(wg.compass_bearing("Devil's Crossing", "Lower Crossing"), "north-east")
         self.assertEqual(wg.compass_bearing("Devil's Crossing", "Arkovian Foothills"), "north-west")
+        self.assertEqual(wg.compass_bearing("Homestead", "Sorrow's Bastion"), "north-west")
+        self.assertEqual(wg.compass_bearing("Homestead", "Rotting Croplands"), "south-west")
         self.assertEqual(wg.compass_bearing("Fort Ikon", "Plains of Strife"), "east")
         self.assertEqual(wg.compass_bearing("Gates of Necropolis", "Necropolis Interior"), "east")
+        # Conflagration landmark must be true north-east of Homestead (dx > 0, dy < 0)
+        hx, hy = wg.MAP_POS["Homestead"]
+        cx, cy = wg.LANDMARKS["conflagration"][2]
+        self.assertGreater(cx, hx)
+        self.assertLess(cy, hy)
 
     def test_bounty_table_matches(self) -> None:
         step = {

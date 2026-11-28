@@ -29,14 +29,14 @@ ROAD: tuple[tuple[str, str], ...] = (
     ("Old Arkovia", "Twin Falls"),
     ("Twin Falls", "Broken Hills"),
     ("Broken Hills", "Smuggler's Pass"),
-    # Act 3: Deadman's Gulch -> Homestead -> Blood Grove -> Darkvale Gate
+    # Act 3: Deadman's Gulch -> Homestead -> Sorrow's Bastion -> Blood Grove -> Darkvale Gate
     ("Smuggler's Pass", "Deadman's Gulch"),
     ("Deadman's Gulch", "Prospector's Trail"),
     ("Prospector's Trail", "Pine Barrens"),
+    ("Prospector's Trail", "Homestead"),
     ("Deadman's Gulch", "Homestead"),
-    ("Pine Barrens", "Homestead"),
     ("Homestead", "Rotting Croplands"),
-    ("Rotting Croplands", "Sorrow's Bastion"),
+    ("Homestead", "Sorrow's Bastion"),
     ("Sorrow's Bastion", "Blood Grove"),
     ("Blood Grove", "Darkvale Gate"),
     # Act 4: Asterkarn -> Fort Ikon -> Plains of Strife -> Necropolis
@@ -203,44 +203,44 @@ HUB_REGION: dict[str, str] = {
     "Eldritch Gate": "korvan",
 }
 
-# Geographically oriented coordinates (0..100 x, 0..100 y, North = top).
+# Geographically calibrated coordinates matching Grim Dawn's World Map (0..100 x, 0..100 y, North = strictly UP).
 # Cairn occupies the main map; Korvan Basin uses its own 0..100 coordinate space.
 MAP_POS: dict[str, tuple[float, float]] = {
     # Act 1: South-central -> North-East
-    "Devil's Crossing": (44, 84),
-    "Lower Crossing": (51, 78),
-    "Wightmire": (56, 71),
-    "Foggy Bank": (63, 68),
-    "Flooded Passage": (69, 63),
-    "Burrwitch Outskirts": (61, 59),
-    "Burrwitch Village": (68, 54),
-    "Warden's Cellar": (73, 49),
-    "Underground Transit": (78, 46),
-    "Warden's Laboratory": (83, 43),
+    "Devil's Crossing": (47, 84),
+    "Lower Crossing": (53, 78),
+    "Wightmire": (58, 71),
+    "Foggy Bank": (64, 68),
+    "Flooded Passage": (70, 63),
+    "Burrwitch Outskirts": (62, 59),
+    "Burrwitch Village": (69, 54),
+    "Warden's Cellar": (74, 49),
+    "Underground Transit": (79, 46),
+    "Warden's Laboratory": (84, 43),
     # Act 2: West -> North-West
-    "Arkovian Foothills": (35, 77),
-    "Old Arkovia": (27, 69),
-    "Cronley's Hideout": (17, 66),
-    "Twin Falls": (25, 59),
-    "Broken Hills": (23, 50),
-    "Smuggler's Pass": (19, 41),
-    # Act 3: Homestead Basin -> Blood Grove -> Darkvale
-    "Deadman's Gulch": (20, 34),
-    "Prospector's Trail": (27, 33),
-    "Pine Barrens": (35, 34),
-    "Homestead": (31, 26),
-    "Rotting Croplands": (36, 20),
-    "Sorrow's Bastion": (36, 15),
-    "Blood Grove": (29, 15),
-    "Darkvale Gate": (21, 15),
+    "Arkovian Foothills": (39, 76),
+    "Old Arkovia": (33, 68),
+    "Cronley's Hideout": (24, 65),
+    "Twin Falls": (30, 60),
+    "Broken Hills": (27, 53),
+    "Smuggler's Pass": (28, 46),
+    # Act 3: Homestead Basin -> Sorrow's Bastion -> Blood Grove -> Darkvale (calibrated to in-game World Map)
+    "Deadman's Gulch": (33, 43),
+    "Prospector's Trail": (39, 41),
+    "Pine Barrens": (44, 45),
+    "Rotting Croplands": (30, 39),
+    "Homestead": (39, 34),
+    "Sorrow's Bastion": (35, 28),
+    "Blood Grove": (31, 22),
+    "Darkvale Gate": (23, 14),
     # Act 4: Asterkarn -> Fort Ikon -> Necropolis (Far North)
-    "Asterkarn Road": (21, 9),
-    "Asterkarn Mountains": (29, 8),
-    "Asterkarn Valley": (37, 8),
-    "Fort Ikon": (45, 7),
-    "Plains of Strife": (53, 9),
-    "Gates of Necropolis": (61, 10),
-    "Necropolis Interior": (69, 10),
+    "Asterkarn Road": (18, 12),
+    "Asterkarn Mountains": (26, 9),
+    "Asterkarn Valley": (34, 8),
+    "Fort Ikon": (42, 7),
+    "Plains of Strife": (50, 9),
+    "Gates of Necropolis": (58, 10),
+    "Necropolis Interior": (66, 10),
     # Acts 5–6: Ashes of Malmouth (North-East)
     "Gloomwald": (73, 37),
     "Gloomwald Crossing": (78, 31),
@@ -371,12 +371,12 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     "steps of torment": (
         "Broken Hills",
         "From Broken Hills riftgate, head north-west to the Steps of Torment entrance.",
-        (19, 47),
+        (23, 50),
     ),
     "four hills": (
         "Old Arkovia",
         "Head west from Old Arkovia into the Four Hills bandit territory.",
-        (22, 68),
+        (28, 67),
     ),
     "hanneffy mine": (
         "Cronley's Hideout",
@@ -402,27 +402,27 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     "conflagration": (
         "Homestead",
         "From Homestead riftgate, head north-east through the aetherfire road into the Conflagration. The cannons are at the far end by the broken bridge.",
-        (39, 25),
+        (45, 28),
     ),
     "immolation": (
         "Homestead",
-        "Head east-southeast from Homestead through the aetherfire fields into the Immolation.",
-        (40, 29),
+        "Head east-northeast from Homestead through the aetherfire fields into the Immolation.",
+        (46, 32),
     ),
     "port valbury": (
         "Homestead",
         "Head north-east through the Conflagration to reach Port Valbury.",
-        (42, 22),
+        (48, 25),
     ),
     "tyrant's hold": (
         "Pine Barrens",
-        "From Pine Barrens riftgate, head north-west to Tyrant's Hold.",
-        (32, 31),
+        "From Pine Barrens riftgate, head east-southeast to Tyrant's Hold.",
+        (48, 47),
     ),
     "shaded basin": (
         "Pine Barrens",
-        "From Pine Barrens riftgate, head south-east into the Shaded Basin.",
-        (38, 37),
+        "From Pine Barrens riftgate, head south into the Shaded Basin.",
+        (44, 49),
     ),
     "jagged waste": (
         "Pine Barrens",
@@ -441,8 +441,8 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "fort haron": (
         "Blood Grove",
-        "From Blood Grove, head north-east to Fort Haron.",
-        (33, 12),
+        "From Blood Grove, head north to Fort Haron (east of Darkvale Gate).",
+        (30, 16),
     ),
     "darkvale": (
         "Darkvale Gate",
@@ -486,8 +486,8 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "master ravok": (
         "Blood Grove",
-        "Head north-east from Blood Grove riftgate into Fort Haron to eliminate Master Ravok.",
-        (33, 12),
+        "Head north from Blood Grove riftgate into Fort Haron to eliminate Master Ravok.",
+        (30, 16),
     ),
     # Act 4
     "anasteria": (
