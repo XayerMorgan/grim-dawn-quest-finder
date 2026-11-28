@@ -23,7 +23,7 @@ You have two instant ways around this:
 2. **1-click override:** Click any riftgate directly on the map (or select it in the `You: Auto` dropdown). As soon as Grim Dawn writes a fresh save to disk, it automatically switches back to live save tracking.
 
 ### How does Live OCR work? Do I need to install Tesseract?
-No extra installs needed. It uses **Windows 10/11's built-in WinRT OCR (`Windows.Media.Ocr`)** locally in the background, paired with fuzzy matching against all 54 riftgate hubs and landmarks.
+No extra installs needed. It uses **Windows 10/11's built-in WinRT OCR (`Windows.Media.Ocr`)** locally in the background, paired with fuzzy matching against all 54 riftgate hubs and landmarks. **Important:** Grim Dawn's in-game Local Map **must be open (press `M`)** so the zone title bar at the top of the map is visible for OCR to read.
 
 ---
 

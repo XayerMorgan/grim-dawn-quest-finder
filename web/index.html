@@ -577,11 +577,11 @@
           </div>
           <div class="controls">
             <select id="locSelect" aria-label="Current location override" title="Set current location if Grim Dawn hasn't saved yet"></select>
-            <label id="ocrWrap" style="display:none;align-items:center;gap:0.3rem;font-size:0.82rem;color:var(--cream);cursor:pointer;" title="Zero-injection Windows OCR: reads zone name from Grim Dawn header">
+            <label id="ocrWrap" style="display:none;align-items:center;gap:0.3rem;font-size:0.82rem;color:var(--cream);cursor:pointer;" title="Zero-injection Windows OCR: open Grim Dawn's Local Map (press M) so OCR can read your current zone">
               <input type="checkbox" id="ocrCheck" style="width:0.95rem;height:0.95rem;accent-color:var(--rift);cursor:pointer;" />
               Live OCR
             </label>
-            <button type="button" id="scanBtn" style="display:none;" title="Scan Grim Dawn header now (open Local Map with M for best result)">Scan</button>
+            <button type="button" id="scanBtn" style="display:none;" title="Scan now — Grim Dawn's Local Map must be open (press M)">Scan</button>
             <button type="button" id="fitBtn" title="Frame You + Selected Quest">Fit</button>
             <button type="button" id="zoomOut" aria-label="Zoom out map">−</button>
             <button type="button" id="zoomReset" aria-label="Reset map view">Reset</button>
@@ -603,7 +603,7 @@
         <div class="ocr-strip" id="ocrStrip" aria-live="polite">
           <img class="ocr-thumb" id="ocrThumb" alt="Captured Grim Dawn header preview" style="display:none;" />
           <div class="ocr-meta">
-            <strong id="ocrStatus">OCR idle</strong>
+            <strong id="ocrStatus">Live OCR: Open Grim Dawn's Local Map (press M) to detect your zone</strong>
             <span id="ocrRaw"></span>
           </div>
         </div>
@@ -636,6 +636,8 @@
     <h3>How Directions Work</h3>
     <ul>
       <li><strong>Last saved checkpoint:</strong> Grim Dawn updates <code>map.dat</code> when you change areas, use a riftgate, or save.</li>
+      <li><strong>Live OCR / Scan:</strong> <strong>Grim Dawn's in-game Local Map must be open (press <code>M</code>)</strong> so Windows OCR can read the zone title bar at the top of the map window.</li>
+      <li><strong>1-Click Override:</strong> Click any riftgate on the map (or use the <code>You: Auto</code> dropdown) to set your location manually anytime.</li>
       <li><strong>Fastest route:</strong> Automatically checks whether walking from your current area or opening a riftgate to an unlocked hub is faster, and gives compass bearings.</li>
       <li><strong>Expansions included:</strong> Covers Base Game (Acts 1–4), Ashes of Malmouth (Acts 5–6), and Forgotten Gods (Act 7 Korvan Basin).</li>
     </ul>
@@ -1360,8 +1362,8 @@
             els.ocrThumb.style.display = "none";
           }
           els.ocrStatus.textContent = ocr.zone
-            ? `OCR Detected: ${ocr.zone}`
-            : (ocr.message || "OCR active — open Local Map (M) to scan");
+            ? `OCR Detected: ${ocr.zone} (press M in-game anytime to update)`
+            : "Live OCR: Open Grim Dawn's Local Map (press M) so OCR can read your zone";
           els.ocrRaw.textContent = ocr.raw ? `Raw text: "${ocr.raw.slice(0, 70)}"` : "";
         }
 

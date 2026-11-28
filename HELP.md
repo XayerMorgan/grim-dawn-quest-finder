@@ -18,7 +18,7 @@ It combines:
 - **Map Toolbar:**
   - **Region Tabs:** Switch between **Cairn (Acts 1–6)** and **Korvan Basin (Act 7)** (switches automatically when you select a quest in the other region).
   - **Location Selector (`You: Auto (...)`):** Shows your last saved area or lets you pick your current zone manually.
-  - **`Live OCR` / `Scan`:** Uses local Windows OCR to read the active zone name from Grim Dawn's top header (e.g., when you press `M` to open the Local Map or walk into a new area).
+  - **`Live OCR` / `Scan`:** Uses local Windows OCR to read the active zone name from Grim Dawn's Local Map title bar. **Important: Your in-game Local Map must be open (press `M`) for OCR to detect your zone.**
   - **`Fit` / `−` / `Reset` / `+`:** Auto-frames your position + the selected quest route, or zooms/pans freely with mouse drag & wheel.
 - **Interactive SVG Map:**
   - **White ring + `YOU` pin:** Your current location (from save file, `OCR`, or `manual` override).
