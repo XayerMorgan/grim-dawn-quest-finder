@@ -2,87 +2,71 @@
 
 ## What This App Does
 
-**Grim Dawn Quest Finder** is a lightweight, always-on-top companion window for *Grim Dawn* that helps you figure out **where to go next** for your active quests.
+**Grim Dawn Quest Finder** is a standalone, always-on-top Windows desktop companion for *Grim Dawn* that tells you **where to go next** for your active quests—without injecting DLLs, reading game memory, or modifying game files.
 
-Instead of opening the in-game journal, deciphering lore paragraphs, and cross-referencing the world map, Quest Finder:
-1. **Reads your live save files** (`quests.gdd`, `player.gdc`, and `map.dat`) directly from disk—**no memory reading, no DLL injection, and no modification of game files**.
-2. **Extracts your active quests** from Grim Dawn's installed quest archives (`Quests.arc`), filtering out completed and unstarted quests.
-3. **Calculates the fastest route** from your last saved checkpoint using only the **riftgates your character has actually unlocked** on the current difficulty.
-4. **Draws a stylized Cairn road map** with a directional route arrow (dashed curve for riftgate travel, solid gold line for walking) alongside a scannable quest list.
-
----
-
-## How It Works Under the Hood
-
-| Data Source | What Quest Finder Reads | When It Updates |
-|---|---|---|
-| `Quests.arc` & `Text_EN.arc` (Game install) | Quest names, area headers, objective text, journal lore, and riftgate display names | Loaded once at startup |
-| `quests.gdd` (Character save) | Which quests and sub-tasks are active vs. completed | Polled automatically every **2 seconds** |
-| `player.gdc` (Character save) | Which riftgates you have unlocked per difficulty (Normal / Elite / Ultimate) | Polled automatically every **2 seconds** |
-| `map.dat` (Character save) | Your last saved checkpoint / region | Written by Grim Dawn when you change areas or save |
-| `world.json` & `spawns.json` (App folder) | Lookup tables mapping internal game UIDs to riftgate hubs | Loaded once at startup |
-
-> **Important:** Because Grim Dawn only writes `map.dat` and `quests.gdd` when you change areas, use a riftgate, complete a quest step, or exit to the main menu, your displayed location reflects your **last saved checkpoint**, not real-time coordinates.
+It combines:
+1. **Read-only live save parsing** (`quests.gdd`, `player.gdc`, `map.dat`, and installed `Quests.arc` / `Text_EN.arc` archives) polled every **2 seconds**.
+2. **Full Base + Expansion Wayfinding** across all **54 riftgate hubs** (Base Game Acts 1–4, *Ashes of Malmouth* Acts 5–6, and *Forgotten Gods* Act 7 Korvan Basin) plus dungeons, sub-zones, NPCs, and bounty tables.
+3. **Turn-by-turn compass directions** comparing walking from your current area vs. opening an unlocked riftgate, with 8-point compass bearings and final-leg hints.
+4. **Zero-injection Live OCR zone detection** (optional) using Windows' built-in WinRT OCR, plus **1-click manual location override** when Grim Dawn hasn't written a fresh save yet.
 
 ---
 
-## Using the App
+## Layout & Map Symbols
 
-### Layout
-- **Top Header (`WHERE TO GO`):** Shows your active character, difficulty, last saved area, how long ago the save updated, and how many active quests you have.
-- **Character & Difficulty Pickers:** Appear automatically when you have multiple characters or multiple difficulties with quest saves.
-- **Left Pane (Cairn Map):**
-  - **White ring + "You" pin:** Your last saved area.
-  - **Gold dots:** Unlocked riftgates.
-  - **Dark dots:** Locked riftgates.
-  - **Colored quest pins:** Active quest destinations (`TALK`, `FIGHT`, `GO`, `DO`). The selected quest has a larger ring with a white outline.
-  - **Dashed gold curve:** Riftgate jump from your current area to the nearest unlocked riftgate.
-  - **Solid gold line + arrowhead:** On-foot path to the quest destination.
-- **Right Pane (Active Quest Cards):** Grouped by area, with main-story areas sorted to the top. Each card shows:
-  - Action tag (`TALK`, `FIGHT`, `GO`, `DO`) and quest name
-  - Extracted destination (in bold)
-  - Plain-English route instructions
-  - Current objective lines
+- **Top Bar:** Character & difficulty pickers (shown automatically when multiple exist), live status indicator, **Font Size (`A−` / `A+`)**, **Always on top** toggle, **Refresh**, and **Help**.
+- **Map Toolbar:**
+  - **Region Tabs:** Switch between **Cairn (Acts 1–6)** and **Korvan Basin (Act 7)** (switches automatically when you select a quest in the other region).
+  - **Location Selector (`You: Auto (...)`):** Shows your last saved area or lets you pick your current zone manually.
+  - **`Live OCR` / `Scan`:** Uses local Windows OCR to read the active zone name from Grim Dawn's top header (e.g., when you press `M` to open the Local Map or walk into a new area).
+  - **`Fit` / `−` / `Reset` / `+`:** Auto-frames your position + the selected quest route, or zooms/pans freely with mouse drag & wheel.
+- **Interactive SVG Map:**
+  - **White ring + `YOU` pin:** Your current location (from save file, `OCR`, or `manual` override).
+  - **Gold diamond:** Unlocked riftgate (hover for name; click to set as your current location).
+  - **Hollow circle:** Locked riftgate.
+  - **Colored quest pins:** Active quest destinations (`TALK` teal, `FIGHT` coral, `GO` gold, `DO` lavender).
+  - **Dashed blue arc:** Riftgate jump from your current location to the nearest unlocked gate.
+  - **Solid gold line + arrows:** On-foot path along Cairn/Korvan roads.
+  - **Dotted gold spur:** Final leg to a non-riftgate landmark or dungeon (e.g., *Conflagration*, *Steps of Torment*).
+- **Route Banner & Quest List:** Displays turn-by-turn compass pills below the map and scannable quest cards on the right (or stacked below in narrow side-panel mode), sorted with main-story areas first.
 
-### Controls & Shortcuts
+---
+
+## Controls & Keyboard Shortcuts
+
 | Action | How to Do It |
 |---|---|
-| **Select a quest & aim the map arrow** | Click a quest card once, or click its marker on the map |
-| **Show / hide full journal lore** | Click the *already-selected* quest card a second time |
-| **Manual refresh** | Click **Refresh** (bottom-right) or press `F5` |
-| **Keep window above the game** | Toggle **Always on top** (bottom-left) |
-| **Scroll the quest list** | Mouse wheel over the right pane, or drag the scrollbar |
-| **Command-line diagnostic dump** | Run `python questfinder.py --dump` in a terminal to print all detected characters, unlocked riftgates, and active quests |
+| **Select a quest & aim route** | Click a quest card, click its map pin, or press `↑` / `↓` |
+| **Expand / collapse journal lore** | Click **`Journal ▸` / `Journal ▾`**, or press `Enter` / `Space` on the selected card |
+| **Adjust font size (80%–200%)** | Click **`A−` / `A+`** or press `Ctrl +` / `Ctrl −` / `Ctrl 0` |
+| **Set current location manually** | Click any riftgate on the map, or choose from the **`You: Auto`** dropdown |
+| **Detect zone via Live OCR** | Toggle **`Live OCR`** or click **`Scan`** (open Local Map with `M` in-game for instant detection) |
+| **Frame current route** | Click **`Fit`** (or drag/scroll to pan & zoom; **`Reset`** restores full view) |
+| **Refresh saves now** | Click **`Refresh`** or press `F5` |
+| **Open Help** | Click **`Help`** or press `?` / `F1` |
+| **CLI diagnostic dump** | Run `python wayfinder.py --dump` in a terminal |
 
 ---
 
-## Configuration (`settings.json`)
+## Settings (`settings.json`)
 
-When you close the window, Quest Finder saves your preferences to `settings.json` in the app folder:
-- `character` — Last selected character folder
-- `difficulty` — Last selected difficulty (`Normal`, `Elite`, or `Ultimate`)
-- `always_on_top` — Whether the window stays above Grim Dawn (`true` / `false`)
-- `opacity` — Window opacity (`0.0`–`1.0`; note: currently resets to `1.0` on close until the settings fix is applied)
-- `geometry` — Last window size and screen position
-
----
-
-## Known Limitations (Current Version)
-
-- **Base-game map only (Acts 1–4):** While `world.json` and `spawns.json` include data for *Ashes of Malmouth* and *Forgotten Gods*, the map layout and road graph currently only cover the 31 base-game hubs (Devil's Crossing through Necropolis Interior).
-- **Some quest destinations don't match automatically:** Certain quests whose objective text doesn't contain an exact riftgate name (e.g., *"Enter the Necropolis"*) may fall back to a generic direction and omit a map pin.
-- **Fixed font size & mouse-only cards:** Font scaling and full keyboard navigation are planned improvements (see the UX & Code Analysis report).
-- **Default Steam path:** Currently looks for Grim Dawn in `C:\Program Files (x86)\Steam\steamapps\common\Grim Dawn` and saves in Steam Cloud (`userdata`) or `Documents\My Games\Grim Dawn`.
+Preferences are saved automatically to `settings.json` in the same folder as `GrimDawnQuestFinder.exe` (or `app.py`):
+- `character`, `difficulty` — Last selected character and difficulty
+- `font_scale` — Text scale (`0.8`–`2.0`)
+- `always_on_top` — Keep window above Grim Dawn (`true` / `false`)
+- `live_ocr` — Enable/disable background Windows OCR zone scanning
+- `region` — Last viewed map region (`cairn` or `korvan`)
+- `win_width`, `win_height` — Last window size
 
 ---
 
 ## Troubleshooting
 
+- **My location still shows an older town after I used a riftgate.**
+  - Grim Dawn keeps your active session in RAM and only writes `map.dat` on periodic autosaves, quest updates, or exiting to the main menu. Use **Live OCR** (press `M` in-game) or **click your current riftgate on the map** for an instant 1-click override—it automatically returns to save tracking as soon as Grim Dawn saves.
 - **"No Grim Dawn character save was found."**
-  - Verify your saves exist under `C:\Program Files (x86)\Steam\userdata\<id>\219990\remote\save\main` (Steam Cloud) or `Documents\My Games\Grim Dawn\save\main` (local saves).
-- **"Could not read the quest save. It may be mid-write."**
-  - Grim Dawn was actively saving when Quest Finder polled. Wait 2 seconds or press `F5`.
-- **Map says "Last save did not name an area."**
-  - You may be in an expansion zone (not yet in the road graph) or haven't triggered a checkpoint save yet. Walk through a riftgate or enter a new area to update `map.dat`.
-- **Window appears off-screen:**
-  - Delete the `"geometry"` line in `settings.json` and restart the app.
+  - Confirm saves exist in Steam Cloud (`C:\Program Files (x86)\Steam\userdata\<id>\219990\remote\save\main`) or local Documents (`Documents\My Games\Grim Dawn\save\main`).
+- **Grim Dawn is installed on another drive (e.g., `D:\SteamLibrary`).**
+  - Quest Finder checks `libraryfolders.vdf` automatically. For non-Steam/GOG installs, add `"game_dir": "D:\\Games\\Grim Dawn"` to `settings.json`.
+- **Live OCR says "No zone name visible in game header."**
+  - Make sure Grim Dawn is visible (not minimized) and press `M` to open the in-game Local Map, or wait until you cross into a new zone so the area name appears in the top header.
