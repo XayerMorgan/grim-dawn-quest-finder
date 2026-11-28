@@ -486,8 +486,8 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "master ravok": (
         "Blood Grove",
-        "Search the Blood Grove / Darkvale border for Master Ravok.",
-        None,
+        "Head north-east from Blood Grove riftgate into Fort Haron to eliminate Master Ravok.",
+        (33, 12),
     ),
     # Act 4
     "anasteria": (

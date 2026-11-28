@@ -40,6 +40,8 @@ class DesktopApi:
         self._window: webview.Window | None = None
         self._ocr_enabled = bool(service.settings.get("live_ocr", False))
         self._ocr_zone: str | None = None
+        self._ocr_raw: str = ""
+        self._ocr_preview: str = ""
         self._ocr_last_msg: str = ""
         self._stop_event = threading.Event()
         self._ocr_thread = threading.Thread(target=self._ocr_loop, daemon=True)
@@ -51,16 +53,21 @@ class DesktopApi:
     def stop(self) -> None:
         self._stop_event.set()
 
+    def _apply_ocr_result(self, res: dict) -> None:
+        with self._lock:
+            if res.get("preview"):
+                self._ocr_preview = res["preview"]
+            self._ocr_raw = res.get("raw") or ""
+            if res.get("found") and res.get("zone"):
+                self._ocr_zone = res["zone"]
+                self._ocr_last_msg = f"Matched: {res['zone']}"
+            elif res.get("reason"):
+                self._ocr_last_msg = res["reason"]
+
     def _ocr_loop(self) -> None:
         while not self._stop_event.is_set():
             if self._ocr_enabled:
-                res = detect_grim_dawn_zone()
-                with self._lock:
-                    if res.get("found") and res.get("zone"):
-                        self._ocr_zone = res["zone"]
-                        self._ocr_last_msg = f"OCR: {res['zone']}"
-                    elif res.get("reason"):
-                        self._ocr_last_msg = res["reason"]
+                self._apply_ocr_result(detect_grim_dawn_zone())
             self._stop_event.wait(3.5)
 
     def get_state(
@@ -86,18 +93,15 @@ class DesktopApi:
             snap["ocr"] = {
                 "enabled": self._ocr_enabled,
                 "zone": self._ocr_zone,
+                "raw": self._ocr_raw,
+                "preview": self._ocr_preview,
                 "message": self._ocr_last_msg,
             }
             return snap
 
     def scan_screen_now(self) -> dict:
         res = detect_grim_dawn_zone()
-        with self._lock:
-            if res.get("found") and res.get("zone"):
-                self._ocr_zone = res["zone"]
-                self._ocr_last_msg = f"OCR: {res['zone']}"
-            else:
-                self._ocr_last_msg = res.get("reason") or "No zone detected"
+        self._apply_ocr_result(res)
         return res
 
     def set_live_ocr(self, enabled: bool) -> dict:
@@ -106,6 +110,8 @@ class DesktopApi:
             self._ocr_enabled = flag
             if not flag:
                 self._ocr_zone = None
+                self._ocr_raw = ""
+                self._ocr_preview = ""
                 self._ocr_last_msg = ""
         return self.save_settings({"live_ocr": flag})
 

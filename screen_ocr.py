@@ -6,9 +6,11 @@ Never reads Grim Dawn memory, never injects DLLs, and never makes network calls.
 
 from __future__ import annotations
 
+import base64
 import ctypes
 import ctypes.wintypes
 import difflib
+import io
 import os
 import subprocess
 import tempfile
@@ -161,11 +163,28 @@ def match_ocr_zone(ocr_text: str) -> str | None:
     return best_hub
 
 
+def _encode_preview(img: Image.Image, max_width: int = 380) -> str:
+    """Return a compact base64 data-URI PNG preview of the captured header strip."""
+    thumb = img.copy()
+    if thumb.width > max_width:
+        ratio = max_width / thumb.width
+        thumb = thumb.resize((max_width, max(24, int(thumb.height * ratio))), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    thumb.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def detect_grim_dawn_zone() -> dict:
     """Capture the top header area of the Grim Dawn window and OCR the current zone name."""
     rect = find_grim_dawn_rect()
     if rect is None:
-        return {"found": False, "zone": None, "raw": "", "reason": "Grim Dawn window not visible"}
+        return {
+            "found": False,
+            "zone": None,
+            "raw": "",
+            "preview": "",
+            "reason": "Grim Dawn window not visible",
+        }
     left, top, right, bottom = rect
     w = right - left
     h = bottom - top
@@ -179,13 +198,21 @@ def detect_grim_dawn_zone() -> dict:
     try:
         shot = ImageGrab.grab(bbox=crop_box, all_screens=True)
     except Exception as exc:
-        return {"found": False, "zone": None, "raw": "", "reason": f"Capture failed: {exc}"}
+        return {
+            "found": False,
+            "zone": None,
+            "raw": "",
+            "preview": "",
+            "reason": f"Capture failed: {exc}",
+        }
 
+    preview = _encode_preview(shot)
     raw = run_windows_ocr(shot)
     zone = match_ocr_zone(raw)
     return {
         "found": zone is not None,
         "zone": zone,
         "raw": raw,
-        "reason": "" if zone else "No zone name visible in game header (open Local Map with M or enter an area)",
+        "preview": preview,
+        "reason": "" if zone else "No zone name matched in header (press M to open Local Map)",
     }
