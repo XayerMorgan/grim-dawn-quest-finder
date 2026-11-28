@@ -6,6 +6,8 @@
 [![Platform: Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-7cc7f2.svg)](#quick-start-standalone-windows-app)
 [![Zero Injection](https://img.shields.io/badge/Game%20Safety-Read--Only%20%7C%20No%20DLL%20Injection-6ad48b.svg)](FAQ.md#does-this-inject-into-grim-dawn-or-read-game-memory)
 
+![Grim Dawn Quest Finder Screenshot](docs/screenshot.jpg)
+
 ---
 
 ## Why This Exists
