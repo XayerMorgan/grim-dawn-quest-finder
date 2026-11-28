@@ -270,8 +270,12 @@ def load_rift_names(game_dir: Path | None = None) -> dict[str, str]:
     return names
 
 
-def find_save_roots() -> list[Path]:
+def find_save_roots(settings: dict | None = None) -> list[Path]:
     roots: list[Path] = []
+    if settings and settings.get("save_dir"):
+        custom = Path(str(settings["save_dir"]))
+        if custom.is_dir():
+            roots.append(custom)
     if DEFAULT_STEAM_USERDATA.is_dir():
         for user_dir in DEFAULT_STEAM_USERDATA.iterdir():
             path = user_dir / APP_ID / "remote" / "save" / "main"
@@ -574,11 +578,11 @@ class WayfinderService:
         self.world = load_world()
         self.spawns = load_spawns()
         self.rift_names = load_rift_names(self.game_dir)
-        self.roots = find_save_roots()
+        self.roots = find_save_roots(self.settings)
         self.character_rows = characters(self.roots)
 
     def refresh_characters(self) -> None:
-        self.roots = find_save_roots()
+        self.roots = find_save_roots(self.settings)
         self.character_rows = characters(self.roots)
 
     def update_settings(self, patch: dict) -> dict:
@@ -632,9 +636,17 @@ class WayfinderService:
             ],
         }
         if chosen is None:
+            searched = [
+                str(DEFAULT_STEAM_USERDATA / "<steam_id>" / APP_ID / "remote" / "save" / "main"),
+                str(Path.home() / "Documents" / "My Games" / "Grim Dawn" / "save" / "main"),
+                str(Path.home() / "OneDrive" / "Documents" / "My Games" / "Grim Dawn" / "save" / "main"),
+            ]
+            if self.settings.get("save_dir"):
+                searched.insert(0, str(self.settings["save_dir"]))
             return {
                 "ok": False,
                 "error": "No Grim Dawn character save was found.",
+                "searched_roots": searched,
                 "characters": [],
                 "character": None,
                 "difficulty": None,

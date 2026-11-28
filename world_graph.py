@@ -300,17 +300,17 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     "east marsh": (
         "Burrwitch Outskirts",
         "Cross the repaired bridge east of Burrwitch Outskirts into the East Marsh.",
-        (69, 57),
+        (78, 56),
     ),
     "hallowed hill": (
         "Burrwitch Village",
         "Head north-east along the Burrwitch shoreline toward Hallowed Hill.",
-        (72, 53),
+        (83, 48),
     ),
     "depraved sanctuary": (
         "Burrwitch Outskirts",
         "South-east of Burrwitch Outskirts (requires Strange Key from cultists).",
-        (64, 62),
+        (76, 60),
     ),
     "sunken reliquary": (
         "Flooded Passage",
@@ -320,7 +320,7 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     "spined cove": (
         "Arkovian Foothills",
         "Head south-west from Arkovian Foothills toward the rocky coast to enter Spined Cove.",
-        (31, 79),
+        (53, 68),
     ),
     "dermapteran hive": (
         "Rotting Croplands",
@@ -330,7 +330,7 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     "royal hive": (
         "Rotting Croplands",
         "Push north through the Rotting Croplands into the Royal Hive.",
-        (38, 19),
+        (30, 35),
     ),
     "amalgamation": (
         "Homestead",
@@ -354,13 +354,13 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "tomb of the heretic": (
         "Korvan Sands",
-        "Rogue-like dungeon in the northern Korvan Sands / Sunbane Oasis border (Skeleton Key).",
-        (51, 49),
+        "Rogue-like dungeon north of Korvan Sands (Skeleton Key).",
+        (45, 48),
     ),
     "morgoneth": (
         "Korvan Sands",
-        "Grand Magus Morgoneth waits at the end of the Tomb of the Heretic.",
-        (51, 49),
+        "Grand Magus Morgoneth waits at the end of the Tomb of the Heretic, north of Korvan Sands.",
+        (45, 48),
     ),
     "sanctuary of horran": (
         "Korvan Plateau",
@@ -400,8 +400,8 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "arkovian undercity": (
         "Broken Hills",
-        "Enter the Arkovian Undercity south of Broken Hills (via Twin Falls).",
-        (24, 54),
+        "Enter the Arkovian Undercity south of Broken Hills.",
+        (51, 61),
     ),
     # Act 3
     "conflagration": (
@@ -608,13 +608,13 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "fleshworks": (
         "Malmouth Crown Hill",
-        "From Malmouth Crown Hill riftgate, enter the Fleshworks.",
-        (96, 4),
+        "From Malmouth Crown Hill riftgate, head north into the Fleshworks.",
+        (94, 2),
     ),
     "sanctum of flesh": (
         "Malmouth Crown Hill",
-        "Push through the Fleshworks (north of Crown Hill) to reach the Sanctum of Flesh.",
-        (96, 4),
+        "Push north through the Fleshworks (from Crown Hill) to reach the Sanctum of Flesh.",
+        (94, 2),
     ),
     "the womb": (
         "Malmouth Crown Hill",

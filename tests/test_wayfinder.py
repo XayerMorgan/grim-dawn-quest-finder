@@ -94,6 +94,30 @@ class TestWorldGraph(unittest.TestCase):
         self.assertGreater(sx, bx)
         self.assertGreater(sy, by)
 
+    def test_landmark_hint_directions_agree_with_coordinates(self) -> None:
+        import math, re
+        dir_angles = {
+            "north": 0, "north-east": 45, "east": 90, "south-east": 135,
+            "south": 180, "south-west": 225, "west": 270, "north-west": 315,
+        }
+        pattern = re.compile(r"\b(north-east|north-west|south-east|south-west|north|south|east|west)\b")
+        for name, (hub, note, xy) in wg.LANDMARKS.items():
+            if not xy or hub not in wg.MAP_POS:
+                continue
+            m = pattern.search(note.lower())
+            if not m:
+                continue
+            expected = dir_angles[m.group(1)]
+            hx, hy = wg.MAP_POS[hub]
+            dx, dy = xy[0] - hx, xy[1] - hy
+            actual = (math.degrees(math.atan2(dx, -dy)) + 360) % 360
+            diff = abs(actual - expected)
+            diff = min(diff, 360 - diff)
+            self.assertLessEqual(
+                diff, 50,
+                f"Landmark '{name}' hint says '{m.group(1)}' ({expected}°) but coord is {actual:.1f}° from {hub}",
+            )
+
     def test_bounty_table_matches(self) -> None:
         step = {
             "id": 3,
