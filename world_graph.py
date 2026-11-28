@@ -456,32 +456,32 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     ),
     "kymon's sanctuary": (
         "Sorrow's Bastion",
-        "Inside Kymon's Chosen enclave at Sorrow's Bastion.",
+        "At Sorrow's Bastion, go through the door labeled 'Fort Entrance' to enter Kymon's Sanctuary.",
         None,
     ),
     "order of death's vigil": (
         "Sorrow's Bastion",
-        "Inside the Order of Death's Vigil sanctuary at Sorrow's Bastion.",
+        "At Sorrow's Bastion, go through the door labeled 'Fort Entrance' to enter the Order of Death's Vigil sanctuary.",
         None,
     ),
     "fort ikon armory": (
         "Fort Ikon",
-        "Inside the Fort Ikon Armory.",
+        "At Fort Ikon, head through the inner gate and enter the door labeled 'Armory'.",
         None,
     ),
     "fort ikon prison": (
         "Fort Ikon",
-        "Inside the Fort Ikon prison.",
+        "At Fort Ikon, enter the door labeled 'Fort Ikon Prison' right near the riftgate.",
         None,
     ),
     "father kymon": (
         "Sorrow's Bastion",
-        "Speak with Father Kymon inside the Kymon's Chosen sanctuary at Sorrow's Bastion.",
+        "At Sorrow's Bastion, enter the door labeled 'Fort Entrance' to reach Kymon's Sanctuary and speak with Father Kymon.",
         None,
     ),
     "brother elluvius": (
         "Sorrow's Bastion",
-        "Brother Elluvius is inside Kymon's Chosen enclave at Sorrow's Bastion.",
+        "At Sorrow's Bastion, enter the door labeled 'Fort Entrance' to reach Kymon's Sanctuary; Brother Elluvius is inside.",
         None,
     ),
     "master ravok": (

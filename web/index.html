@@ -268,7 +268,16 @@
       height: 0.7rem;
     }
 
-    .swatch-you { border-radius: 50%; border: 2px solid var(--cream); background: #fff; }
+    .swatch-you { border-radius: 50%; border: 2px solid #fff; background: #3df59b; box-shadow: 0 0 6px #3df59b; }
+    @keyframes youPulse {
+      0%, 100% { opacity: 0.9; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(1.45); }
+    }
+    .you-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: youPulse 2s ease-in-out infinite;
+    }
     .swatch-unlocked { background: var(--gold); transform: rotate(45deg); width: 0.55rem; height: 0.55rem; }
     .swatch-locked { border-radius: 50%; border: 2px solid #9c8872; background: transparent; }
     .swatch-rift { width: 1.1rem; height: 0; border-top: 2px dashed var(--rift); }
@@ -1055,17 +1064,38 @@
       }
       svg.appendChild(questGroup);
 
-      // Player "YOU" beacon
+      // Player "YOU" beacon (high-visibility emerald beacon + pill badge, unmistakable from gold riftgates)
       if (where.known && !where.crucible && where.area && hubs[where.area] && hubs[where.area].region === region) {
         const [yx, yy] = px(hubs[where.area].x, hubs[where.area].y);
-        const youG = svgEl("g");
-        youG.appendChild(svgEl("circle", { cx: yx, cy: yy, r: 14, fill: "none", stroke: "#f5eee0", "stroke-width": 2.5 }));
-        youG.appendChild(svgEl("polygon", { points: `${yx},${yy - 26} ${yx - 7},${yy - 13} ${yx + 7},${yy - 13}`, fill: "#f5eee0" }));
+        const youG = svgEl("g", { "pointer-events": "none" });
+        youG.appendChild(svgEl("circle", {
+          cx: yx, cy: yy, r: 19, fill: "rgba(61, 245, 155, 0.14)",
+          stroke: "#3df59b", "stroke-width": 2, class: "you-pulse"
+        }));
+        youG.appendChild(svgEl("circle", {
+          cx: yx, cy: yy, r: 11, fill: "#100c09", stroke: "#3df59b", "stroke-width": 3
+        }));
+        youG.appendChild(svgEl("circle", {
+          cx: yx, cy: yy, r: 4.5, fill: "#3df59b"
+        }));
+        // Pointer pin & pill badge above the node
+        const labelStr = `YOU · ${where.area}`;
+        const pillW = Math.max(96, labelStr.length * 7.6 + 18);
+        const pillH = 22;
+        const pillY = yy - 44;
+        youG.appendChild(svgEl("polygon", {
+          points: `${yx},${yy - 14} ${yx - 6},${pillY + pillH} ${yx + 6},${pillY + pillH}`,
+          fill: "#3df59b"
+        }));
+        youG.appendChild(svgEl("rect", {
+          x: yx - pillW / 2, y: pillY, width: pillW, height: pillH, rx: 11,
+          fill: "#0c1d14", stroke: "#3df59b", "stroke-width": 2
+        }));
         const youTxt = svgEl("text", {
-          x: yx, y: yy - 30, "text-anchor": "middle", fill: "#f5eee0",
-          "font-size": 13, "font-weight": 800, stroke: "#100c09", "stroke-width": 3, "paint-order": "stroke"
+          x: yx, y: pillY + 15, "text-anchor": "middle", fill: "#eafff3",
+          "font-size": 12, "font-weight": 800, "letter-spacing": 0.4
         });
-        youTxt.textContent = `YOU (${where.area})`;
+        youTxt.textContent = labelStr;
         youG.appendChild(youTxt);
         svg.appendChild(youG);
       }
