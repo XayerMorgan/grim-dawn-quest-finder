@@ -296,11 +296,11 @@
     .ocr-meta { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
     .ocr-meta strong { color: var(--rift); }
 
-    /* Route Banner below map */
+    /* Route Banner at top of map pane */
     .route-banner {
-      padding: 0.65rem 0.85rem;
-      background: var(--bg-raised);
-      border-top: 1px solid var(--card-edge);
+      padding: 0.6rem 0.85rem;
+      background: #1d150f;
+      border-bottom: 1px solid var(--card-edge);
     }
 
     .route-banner-title {
@@ -580,6 +580,12 @@
           </div>
         </div>
 
+        <div class="route-banner" id="routeBanner" aria-live="polite">
+          <div class="route-banner-title" id="routeTitle">Select a quest to see directions</div>
+          <div class="route-banner-text" id="routeText"></div>
+          <ul class="legs-list" id="routeLegs"></ul>
+        </div>
+
         <div class="map-stage" id="mapStage">
           <svg id="mapSvg" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Cairn quest route map"></svg>
           <div class="map-tooltip" id="mapTooltip" role="tooltip"></div>
@@ -599,12 +605,6 @@
           <span class="legend-item"><span class="swatch swatch-locked"></span>Locked Riftgate</span>
           <span class="legend-item"><span class="swatch swatch-rift"></span>Riftgate Jump</span>
           <span class="legend-item"><span class="swatch swatch-walk"></span>Walk Path</span>
-        </div>
-
-        <div class="route-banner" id="routeBanner" aria-live="polite">
-          <div class="route-banner-title" id="routeTitle">Select a quest to see directions</div>
-          <div class="route-banner-text" id="routeText"></div>
-          <ul class="legs-list" id="routeLegs"></ul>
         </div>
       </section>
 
