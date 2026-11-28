@@ -1,19 +1,30 @@
 """Standalone Windows desktop app for Grim Dawn Quest Finder.
 
 Uses Windows Edge WebView2 via pywebview with a direct Python <-> JS API bridge.
+Includes optional zero-injection Windows WinRT OCR live zone detection.
 No web server, no open ports, no game memory injection.
 """
 
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 
 import webview
 
+from screen_ocr import detect_grim_dawn_zone
 from wayfinder import BUNDLE_DIR, WayfinderService
 
-ALLOWED_SETTINGS = {"character", "difficulty", "font_scale", "region", "always_on_top", "opacity"}
+ALLOWED_SETTINGS = {
+    "character",
+    "difficulty",
+    "font_scale",
+    "region",
+    "always_on_top",
+    "opacity",
+    "live_ocr",
+}
 
 
 class DesktopApi:
@@ -27,9 +38,30 @@ class DesktopApi:
         self._service = service
         self._lock = threading.Lock()
         self._window: webview.Window | None = None
+        self._ocr_enabled = bool(service.settings.get("live_ocr", False))
+        self._ocr_zone: str | None = None
+        self._ocr_last_msg: str = ""
+        self._stop_event = threading.Event()
+        self._ocr_thread = threading.Thread(target=self._ocr_loop, daemon=True)
+        self._ocr_thread.start()
 
     def attach_window(self, window: webview.Window) -> None:
         self._window = window
+
+    def stop(self) -> None:
+        self._stop_event.set()
+
+    def _ocr_loop(self) -> None:
+        while not self._stop_event.is_set():
+            if self._ocr_enabled:
+                res = detect_grim_dawn_zone()
+                with self._lock:
+                    if res.get("found") and res.get("zone"):
+                        self._ocr_zone = res["zone"]
+                        self._ocr_last_msg = f"OCR: {res['zone']}"
+                    elif res.get("reason"):
+                        self._ocr_last_msg = res["reason"]
+            self._stop_event.wait(3.5)
 
     def get_state(
         self,
@@ -38,11 +70,44 @@ class DesktopApi:
         override_area: str | None = None,
     ) -> dict:
         with self._lock:
-            return self._service.snapshot(
+            effective_override = override_area
+            used_ocr = False
+            if not effective_override and self._ocr_enabled and self._ocr_zone:
+                effective_override = self._ocr_zone
+                used_ocr = True
+            snap = self._service.snapshot(
                 character=character,
                 difficulty=difficulty,
-                override_area=override_area,
+                override_area=effective_override,
             )
+            if used_ocr and snap.get("ok") and snap.get("where"):
+                snap["where"]["source"] = "ocr"
+                snap["where"]["overridden"] = True
+            snap["ocr"] = {
+                "enabled": self._ocr_enabled,
+                "zone": self._ocr_zone,
+                "message": self._ocr_last_msg,
+            }
+            return snap
+
+    def scan_screen_now(self) -> dict:
+        res = detect_grim_dawn_zone()
+        with self._lock:
+            if res.get("found") and res.get("zone"):
+                self._ocr_zone = res["zone"]
+                self._ocr_last_msg = f"OCR: {res['zone']}"
+            else:
+                self._ocr_last_msg = res.get("reason") or "No zone detected"
+        return res
+
+    def set_live_ocr(self, enabled: bool) -> dict:
+        flag = bool(enabled)
+        with self._lock:
+            self._ocr_enabled = flag
+            if not flag:
+                self._ocr_zone = None
+                self._ocr_last_msg = ""
+        return self.save_settings({"live_ocr": flag})
 
     def save_settings(self, patch: dict) -> dict:
         if not isinstance(patch, dict):
@@ -77,8 +142,8 @@ def main() -> None:
 
     width = int(settings.get("win_width", 1120))
     height = int(settings.get("win_height", 740))
-    width = max(760, min(2400, width))
-    height = max(520, min(1600, height))
+    width = max(420, min(2400, width))
+    height = max(480, min(1600, height))
     on_top = bool(settings.get("always_on_top", True))
 
     size_state = {"w": width, "h": height}
@@ -89,7 +154,7 @@ def main() -> None:
         js_api=api,
         width=width,
         height=height,
-        min_size=(680, 480),
+        min_size=(420, 480),
         background_color="#130e0a",
         on_top=on_top,
         resizable=True,
@@ -97,11 +162,12 @@ def main() -> None:
     api.attach_window(window)
 
     def on_resized(w: int, h: int) -> None:
-        if w >= 680 and h >= 480:
+        if w >= 420 and h >= 480:
             size_state["w"] = int(w)
             size_state["h"] = int(h)
 
     def on_closing() -> None:
+        api.stop()
         try:
             service.update_settings(
                 {

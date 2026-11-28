@@ -162,10 +162,20 @@
     }
 
     @media (max-width: 920px) {
+      .topbar {
+        padding: 0.45rem 0.65rem;
+        gap: 0.4rem 0.6rem;
+      }
+      .brand { min-width: 0; }
+      .brand h1 { font-size: 1rem; }
       .workspace {
         grid-template-columns: 1fr;
-        grid-template-rows: minmax(260px, 1.05fr) minmax(240px, 1fr);
+        grid-template-rows: minmax(250px, 1fr) minmax(240px, 1.05fr);
+        padding: 0.45rem;
+        gap: 0.5rem;
       }
+      .map-toolbar { padding: 0.35rem 0.5rem; }
+      .map-legend { display: none; }
     }
 
     /* Map Pane */
@@ -536,6 +546,12 @@
           </div>
           <div class="controls">
             <select id="locSelect" aria-label="Current location override" title="Set current location if Grim Dawn hasn't saved yet"></select>
+            <label id="ocrWrap" style="display:none;align-items:center;gap:0.3rem;font-size:0.82rem;color:var(--cream);cursor:pointer;" title="Zero-injection Windows OCR: reads zone name from Grim Dawn header">
+              <input type="checkbox" id="ocrCheck" style="width:0.95rem;height:0.95rem;accent-color:var(--rift);cursor:pointer;" />
+              Live OCR
+            </label>
+            <button type="button" id="scanBtn" style="display:none;" title="Scan Grim Dawn header now (open Local Map with M for best result)">Scan</button>
+            <button type="button" id="fitBtn" title="Frame You + Selected Quest">Fit</button>
             <button type="button" id="zoomOut" aria-label="Zoom out map">−</button>
             <button type="button" id="zoomReset" aria-label="Reset map view">Reset</button>
             <button type="button" id="zoomIn" aria-label="Zoom in map">+</button>
@@ -654,6 +670,10 @@
       tabCairn: document.getElementById("tabCairn"),
       tabKorvan: document.getElementById("tabKorvan"),
       locSelect: document.getElementById("locSelect"),
+      ocrWrap: document.getElementById("ocrWrap"),
+      ocrCheck: document.getElementById("ocrCheck"),
+      scanBtn: document.getElementById("scanBtn"),
+      fitBtn: document.getElementById("fitBtn"),
       zoomIn: document.getElementById("zoomIn"),
       zoomOut: document.getElementById("zoomOut"),
       zoomReset: document.getElementById("zoomReset"),
@@ -825,11 +845,11 @@
       }
       svg.appendChild(landGroup);
 
-      // Region watermark & North compass
+      // Region watermark & North compass (drawn inside safe padding so narrow viewports never clip)
       const titleText = svgEl("text", {
-        x: 22, y: 34, fill: "#f0cb7e", "font-size": 20, "font-weight": 700, "letter-spacing": 2
+        x: 68, y: 34, fill: "#f0cb7e", "font-size": 19, "font-weight": 700, "letter-spacing": 1.5
       });
-      titleText.textContent = region === "cairn" ? "CAIRN (ACTS 1–6)" : "KORVAN BASIN (ACT 7)";
+      titleText.textContent = region === "cairn" ? "CAIRN · ACTS 1–6" : "KORVAN BASIN · ACT 7";
       svg.appendChild(titleText);
 
       const compass = svgEl("g", { transform: `translate(${SVG_W - 44}, 38)` });
@@ -1215,6 +1235,9 @@
           if (hasDesktopApi()) {
             els.topWrap.style.display = "inline-flex";
             els.topCheck.checked = data.settings.always_on_top !== false;
+            els.ocrWrap.style.display = "inline-flex";
+            els.scanBtn.style.display = "";
+            els.ocrCheck.checked = Boolean(data.settings.live_ocr);
           }
         }
 
@@ -1223,9 +1246,10 @@
 
         if (data.ok) {
           const where = data.where || {};
+          const srcTag = where.source === "ocr" ? " (OCR)" : (where.source === "manual" ? " (manual)" : "");
           const loc = where.crucible
             ? "Crucible"
-            : (where.area ? (where.overridden ? `${where.area} (manual)` : where.area) : "Area not in last save");
+            : (where.area ? `${where.area}${srcTag}` : "Area not in last save");
           els.statusDot.className = "status-dot";
           els.statusText.textContent =
             `${data.character.name} · ${data.difficulty} · ${loc} · ${where.unlocked.length} gates · ${data.saved_age}`;
@@ -1282,9 +1306,64 @@
     els.helpBtn.addEventListener("click", () => els.helpDialog.showModal());
     els.closeHelpBtn.addEventListener("click", () => els.helpDialog.close());
 
+    function fitRoute() {
+      if (!state.data || !state.data.map) return;
+      const hubs = state.data.map.hubs;
+      const where = state.data.where || {};
+      const step = selectedStep();
+      const pts = [];
+      if (where.area && hubs[where.area] && hubs[where.area].region === state.region) {
+        pts.push(px(hubs[where.area].x, hubs[where.area].y));
+      }
+      if (step && step.plan) {
+        for (const h of (step.plan.path || [])) {
+          if (hubs[h] && hubs[h].region === state.region) pts.push(px(hubs[h].x, hubs[h].y));
+        }
+        if (step.plan.landmark_xy && step.plan.region === state.region) {
+          pts.push(px(step.plan.landmark_xy[0], step.plan.landmark_xy[1]));
+        }
+      }
+      if (pts.length < 2) {
+        state.zoom = 1; state.panX = 0; state.panY = 0; updateViewBox(); return;
+      }
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const minX = Math.min(...xs) - 90, maxX = Math.max(...xs) + 90;
+      const minY = Math.min(...ys) - 90, maxY = Math.max(...ys) + 90;
+      const bw = Math.max(220, maxX - minX);
+      const bh = Math.max(180, maxY - minY);
+      state.zoom = Math.max(1.0, Math.min(2.6, Math.min(SVG_W / bw, SVG_H / bh)));
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+      state.panX = SVG_W / 2 - cx;
+      state.panY = SVG_H / 2 - cy;
+      updateViewBox();
+    }
+
     els.tabCairn.addEventListener("click", () => setRegion("cairn", true));
     els.tabKorvan.addEventListener("click", () => setRegion("korvan", true));
     els.locSelect.addEventListener("change", () => setOverrideArea(els.locSelect.value));
+    els.fitBtn.addEventListener("click", fitRoute);
+    els.ocrCheck.addEventListener("change", async () => {
+      if (hasDesktopApi() && window.pywebview.api.set_live_ocr) {
+        await callDesktop(() => window.pywebview.api.set_live_ocr(Boolean(els.ocrCheck.checked)));
+        fetchState(true);
+      }
+    });
+    els.scanBtn.addEventListener("click", async () => {
+      if (!hasDesktopApi() || !window.pywebview.api.scan_screen_now) return;
+      els.scanBtn.textContent = "Scanning…";
+      try {
+        const res = await callDesktop(() => window.pywebview.api.scan_screen_now());
+        if (res && res.found && res.zone) {
+          state.overrideArea = null;
+          await fetchState(true);
+        } else if (res && res.reason) {
+          els.statusText.textContent = res.reason;
+        }
+      } finally {
+        els.scanBtn.textContent = "Scan";
+      }
+    });
 
     els.zoomIn.addEventListener("click", () => { state.zoom = Math.min(3, state.zoom * 1.25); updateViewBox(); });
     els.zoomOut.addEventListener("click", () => { state.zoom = Math.max(0.75, state.zoom / 1.25); updateViewBox(); });

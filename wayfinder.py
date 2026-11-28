@@ -685,12 +685,14 @@ class WayfinderService:
         where = read_where(folder, chosen_diff, self.world, self.rift_names, self.spawns)
         saved_area = where["area"]
         overridden = False
+        source = "save" if where["known"] else "unknown"
         if override_area and override_area in MAP_POS:
             where["area"] = override_area
             where["region"] = HUB_REGION.get(override_area, "cairn")
             where["known"] = True
             where["crucible"] = False
             overridden = True
+            source = "manual"
         steps = active_steps(self.catalog, quests)
         for step in steps:
             if not step["place"]:
@@ -710,6 +712,7 @@ class WayfinderService:
                 "area": where["area"],
                 "saved_area": saved_area,
                 "overridden": overridden,
+                "source": source,
                 "region": where["region"],
                 "known": where["known"],
                 "crucible": where["crucible"],

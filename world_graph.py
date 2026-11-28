@@ -307,6 +307,66 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
         "Head north-east along the Burrwitch shoreline toward Hallowed Hill.",
         (72, 53),
     ),
+    "depraved sanctuary": (
+        "Burrwitch Outskirts",
+        "South-east of Burrwitch Outskirts (requires Strange Key from cultists).",
+        (64, 62),
+    ),
+    "sunken reliquary": (
+        "Flooded Passage",
+        "Inside the Flooded Passage cave, look for the breakable wall / side passage.",
+        None,
+    ),
+    "spined cove": (
+        "Arkovian Foothills",
+        "Head south-west from Arkovian Foothills toward the rocky coast to enter Spined Cove.",
+        (31, 79),
+    ),
+    "dermapteran hive": (
+        "Rotting Croplands",
+        "Enter the Dermapteran Hive burrows in the Rotting Croplands north of Homestead.",
+        None,
+    ),
+    "royal hive": (
+        "Rotting Croplands",
+        "Push north through the Rotting Croplands into the Royal Hive.",
+        (38, 19),
+    ),
+    "amalgamation": (
+        "Homestead",
+        "Head east from Homestead into the Infested Farms / Conflagration border.",
+        None,
+    ),
+    "darkvale village": (
+        "Darkvale Gate",
+        "Just south-east of Darkvale Gate along the road from Blood Grove.",
+        (25, 15),
+    ),
+    "tomb of archon barthollem": (
+        "Fort Ikon",
+        "Inside Fort Ikon, descend into the Tomb of Archon Barthollem.",
+        None,
+    ),
+    "barrowholm mine": (
+        "Barrowholm",
+        "Enter the Barrowholm Mine right inside Barrowholm village.",
+        None,
+    ),
+    "tomb of the heretic": (
+        "Korvan Sands",
+        "Rogue-like dungeon in the northern Korvan Sands / Sunbane Oasis border (Skeleton Key).",
+        (51, 49),
+    ),
+    "morgoneth": (
+        "Korvan Sands",
+        "Grand Magus Morgoneth waits at the end of the Tomb of the Heretic.",
+        (51, 49),
+    ),
+    "sanctuary of horran": (
+        "Korvan Plateau",
+        "Head north-east from Korvan Plateau into the Sanctuary of Horran.",
+        None,
+    ),
     # Act 2
     "steps of torment": (
         "Broken Hills",

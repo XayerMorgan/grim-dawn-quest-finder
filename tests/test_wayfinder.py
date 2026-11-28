@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import world_graph as wg
 from gd_formats import clean_text, lz4_block_decompress
+from screen_ocr import match_ocr_zone
 
 
 class TestWorldGraph(unittest.TestCase):
@@ -98,6 +99,13 @@ class TestWorldGraph(unittest.TestCase):
         self.assertEqual(clean_text("Hello {^n}  world {^w}!"), "Hello\nworld !")
         # Raw LZ4 block: 5 literals ("hello"), token = (5 << 4) | 0 = 0x50
         self.assertEqual(lz4_block_decompress(b"\x50hello", 5), b"hello")
+
+    def test_ocr_zone_matching_exact_and_fuzzy(self) -> None:
+        self.assertEqual(match_ocr_zone("Devil's Crossing"), "Devil's Crossing")
+        self.assertEqual(match_ocr_zone("Devil's Crossmg"), "Devil's Crossing")
+        self.assertEqual(match_ocr_zone("Local Map | Homestcad"), "Homestead")
+        self.assertEqual(match_ocr_zone("Tomb of the Heretic"), "Korvan Sands")
+        self.assertIsNone(match_ocr_zone("xyz"))
 
 
 if __name__ == "__main__":

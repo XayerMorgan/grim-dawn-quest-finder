@@ -1,0 +1,185 @@
+"""Zero-injection local screen OCR for detecting the active Grim Dawn zone.
+
+Uses Windows' built-in WinRT OCR (Windows.Media.Ocr) + Pillow ImageGrab.
+Never reads Grim Dawn memory, never injects DLLs, and never makes network calls.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import ctypes.wintypes
+import difflib
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+from PIL import Image, ImageEnhance, ImageGrab, ImageOps
+
+import world_graph as wg
+
+_PS_OCR_SCRIPT = r"""
+param([string]$ImgPath)
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$null = [Windows.Storage.StorageFile, Windows.Storage, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType=WindowsRuntime]
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
+})[0]
+function Await($op, $resultType) {
+    $netTask = $asTaskGeneric.MakeGenericMethod($resultType).Invoke($null, @($op))
+    $netTask.Wait(-1) | Out-Null
+    $netTask.Result
+}
+$file = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ImgPath)) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$decoder = Await ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$bitmap = Await ($decoder.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
+if ($null -eq $engine) { exit 0 }
+$result = Await ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
+Write-Output $result.Text
+"""
+
+
+def find_grim_dawn_rect() -> tuple[int, int, int, int] | None:
+    """Find the visible Grim Dawn game window rectangle (left, top, right, bottom)."""
+    if os.name != "nt":
+        return None
+    user32 = ctypes.windll.user32
+    found: list[tuple[int, int, int, int]] = []
+
+    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
+
+    def callback(hwnd, _lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        length = user32.GetWindowTextLengthW(hwnd)
+        if length <= 0:
+            return True
+        buf = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(hwnd, buf, length + 1)
+        title = buf.value.strip()
+        # Match "Grim Dawn" (exact or starting with Grim Dawn, excluding our own Quest Finder window)
+        if title == "Grim Dawn" or (title.startswith("Grim Dawn") and "Quest Finder" not in title):
+            rect = ctypes.wintypes.RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                if rect.right - rect.left >= 400 and rect.bottom - rect.top >= 300:
+                    found.append((rect.left, rect.top, rect.right, rect.bottom))
+                    return False
+        return True
+
+    user32.EnumWindows(EnumWindowsProc(callback), 0)
+    return found[0] if found else None
+
+
+def _prepare_ocr_image(img: Image.Image) -> Image.Image:
+    """Boost contrast and upscale warm/bright Grim Dawn UI text for WinRT OCR."""
+    gray = ImageOps.grayscale(img)
+    gray = ImageEnhance.Contrast(gray).enhance(2.4)
+    # Invert so bright cream/gold text on dark wood becomes crisp dark text on light background.
+    inv = ImageOps.invert(gray)
+    if inv.width < 1200:
+        inv = inv.resize((inv.width * 2, inv.height * 2), Image.Resampling.LANCZOS)
+    return inv
+
+
+def run_windows_ocr(image: Image.Image) -> str:
+    """Run Windows 10/11 built-in WinRT OCR on a PIL Image without showing a console window."""
+    if os.name != "nt":
+        return ""
+    prepared = _prepare_ocr_image(image)
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+        prepared.save(tmp_path, format="PNG")
+
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = subprocess.run(
+            [
+                "powershell",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                _PS_OCR_SCRIPT,
+                "-ImgPath",
+                str(tmp_path),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=6,
+            creationflags=creationflags,
+        )
+        return (proc.stdout or "").strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    finally:
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def match_ocr_zone(ocr_text: str) -> str | None:
+    """Resolve raw OCR text to a canonical hub name (exact, landmark, or fuzzy match)."""
+    if not ocr_text or len(ocr_text.strip()) < 4:
+        return None
+    # 1. Exact hub or landmark match first
+    direct = wg.match_label(ocr_text)
+    if direct:
+        return direct[0]
+
+    # 2. Fuzzy match per line / sliding n-gram against known hub names (handles slight OCR noise)
+    norm_text = wg.normalize_place(ocr_text)
+    tokens = [t for t in norm_text.replace("|", " ").split() if len(t) >= 2]
+    candidates: list[str] = []
+    for n in (1, 2, 3, 4):
+        for i in range(len(tokens) - n + 1):
+            candidates.append(" ".join(tokens[i : i + n]))
+
+    hub_norms = list(wg.HUB_BY_NORM.keys())
+    best_hub: str | None = None
+    best_ratio = 0.0
+    for cand in candidates:
+        if len(cand) < 5:
+            continue
+        matches = difflib.get_close_matches(cand, hub_norms, n=1, cutoff=0.80)
+        if matches:
+            ratio = difflib.SequenceMatcher(None, cand, matches[0]).ratio()
+            if ratio > best_ratio:
+                best_ratio = ratio
+                best_hub = wg.HUB_BY_NORM[matches[0]]
+    return best_hub
+
+
+def detect_grim_dawn_zone() -> dict:
+    """Capture the top header area of the Grim Dawn window and OCR the current zone name."""
+    rect = find_grim_dawn_rect()
+    if rect is None:
+        return {"found": False, "zone": None, "raw": "", "reason": "Grim Dawn window not visible"}
+    left, top, right, bottom = rect
+    w = right - left
+    h = bottom - top
+    # Capture top-center band where Grim Dawn shows Local Map title bar & area entry banners.
+    crop_box = (
+        left + int(w * 0.05),
+        top + int(h * 0.02),
+        left + int(w * 0.68),
+        top + int(h * 0.20),
+    )
+    try:
+        shot = ImageGrab.grab(bbox=crop_box, all_screens=True)
+    except Exception as exc:
+        return {"found": False, "zone": None, "raw": "", "reason": f"Capture failed: {exc}"}
+
+    raw = run_windows_ocr(shot)
+    zone = match_ocr_zone(raw)
+    return {
+        "found": zone is not None,
+        "zone": zone,
+        "raw": raw,
+        "reason": "" if zone else "No zone name visible in game header (open Local Map with M or enter an area)",
+    }
