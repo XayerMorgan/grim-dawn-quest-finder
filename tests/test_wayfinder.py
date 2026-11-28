@@ -88,6 +88,11 @@ class TestWorldGraph(unittest.TestCase):
         cx, cy = wg.LANDMARKS["conflagration"][2]
         self.assertGreater(cx, hx)
         self.assertLess(cy, hy)
+        # Steps of Torment must be south-east of Broken Hills (dx > 0, dy > 0)
+        bx, by = wg.MAP_POS["Broken Hills"]
+        sx, sy = wg.LANDMARKS["steps of torment"][2]
+        self.assertGreater(sx, bx)
+        self.assertGreater(sy, by)
 
     def test_bounty_table_matches(self) -> None:
         step = {

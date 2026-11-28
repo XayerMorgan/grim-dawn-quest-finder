@@ -207,25 +207,25 @@ HUB_REGION: dict[str, str] = {
 # Cairn occupies the main map; Korvan Basin uses its own 0..100 coordinate space.
 MAP_POS: dict[str, tuple[float, float]] = {
     # Act 1: South-central -> North-East
-    "Devil's Crossing": (47, 84),
-    "Lower Crossing": (53, 78),
-    "Wightmire": (58, 71),
-    "Foggy Bank": (64, 68),
-    "Flooded Passage": (70, 63),
-    "Burrwitch Outskirts": (62, 59),
-    "Burrwitch Village": (69, 54),
-    "Warden's Cellar": (74, 49),
-    "Underground Transit": (79, 46),
-    "Warden's Laboratory": (84, 43),
-    # Act 2: West -> North-West
-    "Arkovian Foothills": (39, 76),
-    "Old Arkovia": (33, 68),
-    "Cronley's Hideout": (24, 65),
-    "Twin Falls": (30, 60),
-    "Broken Hills": (27, 53),
-    "Smuggler's Pass": (28, 46),
+    "Devil's Crossing": (65, 76),
+    "Lower Crossing": (70, 71),
+    "Wightmire": (70, 66),
+    "Foggy Bank": (75, 63),
+    "Flooded Passage": (80, 59),
+    "Burrwitch Outskirts": (73, 56),
+    "Burrwitch Village": (79, 51),
+    "Warden's Cellar": (83, 47),
+    "Underground Transit": (87, 44),
+    "Warden's Laboratory": (91, 41),
+    # Act 2: Calibrated directly to in-game World Map (North strictly UP)
+    "Arkovian Foothills": (57, 64),
+    "Old Arkovia": (53, 52),
+    "Cronley's Hideout": (55, 47),
+    "Twin Falls": (48, 51),
+    "Broken Hills": (51, 57),
+    "Smuggler's Pass": (40, 52),
     # Act 3: Homestead Basin -> Sorrow's Bastion -> Blood Grove -> Darkvale (calibrated to in-game World Map)
-    "Deadman's Gulch": (33, 43),
+    "Deadman's Gulch": (34, 52),
     "Prospector's Trail": (39, 41),
     "Pine Barrens": (44, 45),
     "Rotting Croplands": (30, 39),
@@ -370,13 +370,18 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
     # Act 2
     "steps of torment": (
         "Broken Hills",
-        "From Broken Hills riftgate, head north-west to the Steps of Torment entrance.",
-        (23, 50),
+        "From Broken Hills riftgate, head south-east to the Steps of Torment entrance.",
+        (54, 62),
+    ),
+    "barren highlands": (
+        "Broken Hills",
+        "Barren Highlands lies just west of Broken Hills.",
+        (46, 56),
     ),
     "four hills": (
         "Old Arkovia",
-        "Head west from Old Arkovia into the Four Hills bandit territory.",
-        (28, 67),
+        "Head north-east from Old Arkovia into the Four Hills bandit territory.",
+        (55, 47),
     ),
     "hanneffy mine": (
         "Cronley's Hideout",
@@ -405,9 +410,9 @@ LANDMARKS: dict[str, tuple[str, str, tuple[float, float] | None]] = {
         (45, 28),
     ),
     "immolation": (
-        "Homestead",
-        "Head east-northeast from Homestead through the aetherfire fields into the Immolation.",
-        (46, 32),
+        "Deadman's Gulch",
+        "Head north from Deadman's Gulch into the Immolation.",
+        (34, 48),
     ),
     "port valbury": (
         "Homestead",
