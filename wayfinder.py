@@ -402,7 +402,12 @@ def active_steps(catalog: dict[int, dict], quests: list[dict]) -> list[dict]:
             continue
         grouped = info["tasks"]
         aligned = len(grouped) == len(tasks)
+        completed_lines: list[str] = []
+        done_count = sum(1 for task in tasks if task["state"] == 3)
         if aligned:
+            for index, task in enumerate(tasks):
+                if task["state"] == 3:
+                    completed_lines.extend(_instruction_lines(grouped[index]))
             current = [grouped[index] for index, task in enumerate(tasks) if task["state"] == 2]
             if not current:
                 current = [grouped[index] for index, task in enumerate(tasks) if task["state"] != 3]
@@ -423,6 +428,15 @@ def active_steps(catalog: dict[int, dict], quests: list[dict]) -> list[dict]:
             if key not in seen:
                 seen.add(key)
                 unique.append(line)
+        checklist: list[dict] = []
+        seen_done: set[str] = set()
+        for line in completed_lines:
+            key = line.lower()
+            if key not in seen_done and key not in seen:
+                seen_done.add(key)
+                checklist.append({"text": line, "done": True})
+        for line in unique:
+            checklist.append({"text": line, "done": False})
         steps.append(
             {
                 "id": quest["id"],
@@ -430,6 +444,8 @@ def active_steps(catalog: dict[int, dict], quests: list[dict]) -> list[dict]:
                 "name": info["name"],
                 "place": find_place(unique, detail, info["area"]),
                 "lines": unique,
+                "checklist": checklist,
+                "progress": {"done": done_count, "total": len(tasks)} if aligned else None,
                 "detail": detail,
                 "kind": kind_of(unique[0]),
                 "main": is_main(info["file"]),

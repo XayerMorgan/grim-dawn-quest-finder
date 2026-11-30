@@ -521,9 +521,46 @@
 
     .quest-objectives {
       margin: 0.35rem 0 0;
-      padding-left: 1.1rem;
+      padding-left: 0;
+      list-style: none;
       font-size: 0.9rem;
       color: var(--cream);
+    }
+
+    .quest-objectives li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+      margin-top: 0.2rem;
+    }
+
+    .quest-objectives li .step-mark {
+      flex-shrink: 0;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1.35;
+    }
+
+    .quest-objectives li.done {
+      color: #82b896;
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+
+    .quest-objectives li.done .step-mark {
+      color: #6ad48b;
+      text-decoration: none;
+    }
+
+    .progress-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #a8d8b8;
+      background: rgba(61, 245, 155, 0.12);
+      border: 1px solid rgba(61, 245, 155, 0.35);
+      padding: 0.04rem 0.38rem;
+      border-radius: 999px;
+      margin-left: auto;
     }
 
     .quest-warning {
@@ -1175,6 +1212,24 @@
       }
       svg.appendChild(hubLabelGroup);
 
+      // Player "YOU" translucent halo UNDER quest pins so it never blocks or hides pins/hubs underneath
+      const youCoords = (where.xy && where.xy.length === 2 && where.region === region)
+        ? where.xy
+        : (where.area && hubs[where.area] && hubs[where.area].region === region ? [hubs[where.area].x, hubs[where.area].y] : null);
+      if (where.known && !where.crucible && youCoords) {
+        const [yx, yy] = px(youCoords[0], youCoords[1]);
+        const haloG = svgEl("g", { "pointer-events": "none" });
+        haloG.appendChild(svgEl("circle", {
+          cx: yx, cy: yy, r: 21, fill: "rgba(61, 245, 155, 0.08)",
+          stroke: "rgba(61, 245, 155, 0.65)", "stroke-width": 2, class: "you-pulse"
+        }));
+        haloG.appendChild(svgEl("circle", {
+          cx: yx, cy: yy, r: 12, fill: "rgba(61, 245, 155, 0.14)",
+          stroke: "rgba(61, 245, 155, 0.85)", "stroke-width": 2.5
+        }));
+        svg.appendChild(haloG);
+      }
+
       // Active quest pins in this region — 4 distinct shapes (WCAG 1.4.1) + keyboard focusable (WCAG 2.1.1)
       const questGroup = svgEl("g");
       const usedCoords = new Map();
@@ -1261,45 +1316,46 @@
       }
       svg.appendChild(questGroup);
 
-      // Player "YOU" beacon (high-visibility emerald beacon + pill badge; uses exact sub-zone xy if OCR matched a landmark like Conflagration)
-      const youCoords = (where.xy && where.xy.length === 2 && where.region === region)
-        ? where.xy
-        : (where.area && hubs[where.area] && hubs[where.area].region === region ? [hubs[where.area].x, hubs[where.area].y] : null);
+      // Translucent "YOU" pill badge placed cleanly away from nearby nodes so it never obscures map items
       if (where.known && !where.crucible && youCoords) {
         const [yx, yy] = px(youCoords[0], youCoords[1]);
         const youName = where.display_area || where.area;
         const youG = svgEl("g", { "pointer-events": "none" });
-        youG.appendChild(svgEl("circle", {
-          cx: yx, cy: yy, r: 19, fill: "rgba(61, 245, 155, 0.14)",
-          stroke: "#3df59b", "stroke-width": 2, class: "you-pulse"
-        }));
-        youG.appendChild(svgEl("circle", {
-          cx: yx, cy: yy, r: 11, fill: "#100c09", stroke: "#3df59b", "stroke-width": 3
-        }));
-        youG.appendChild(svgEl("circle", {
-          cx: yx, cy: yy, r: 4.5, fill: "#3df59b"
-        }));
-        // Pointer pin & pill badge above the node (includes source/age so stale saves aren't mistaken for live)
         const ageShort = (state.data.saved_age || "").replace(/^saved\s+/i, "");
         const labelStr = where.source === "ocr"
           ? `YOU · ${youName} (OCR)`
           : (where.source === "manual"
             ? `YOU · ${youName} (manual)`
             : `Last save: ${youName}${ageShort ? ` · ${ageShort}` : ""}`);
-        const pillW = Math.max(96, labelStr.length * 7.6 + 18);
-        const pillH = 22;
-        const pillY = yy - 44;
-        youG.appendChild(svgEl("polygon", {
-          points: `${yx},${yy - 14} ${yx - 6},${pillY + pillH} ${yx + 6},${pillY + pillH}`,
-          fill: "#3df59b"
+        const pillW = Math.max(92, labelStr.length * 6.9 + 16);
+        const pillH = 20;
+        // Pick above or below based on whether nearby hubs/pins crowd the space above YOU
+        let crowdedAbove = yy < 85;
+        if (!crowdedAbove) {
+          for (const [hName, info] of Object.entries(hubs)) {
+            if (info.region !== region || hName === where.area) continue;
+            const [hx, hy] = px(info.x, info.y);
+            if (Math.abs(hx - yx) < pillW * 0.65 && hy < yy && yy - hy < 64) {
+              crowdedAbove = true;
+              break;
+            }
+          }
+        }
+        const pillX = Math.max(10, Math.min(SVG_W - pillW - 10, yx - pillW / 2));
+        const pillY = crowdedAbove ? yy + 22 : yy - 42;
+        const stemY1 = crowdedAbove ? yy + 13 : yy - 13;
+        const stemY2 = crowdedAbove ? pillY : pillY + pillH;
+        youG.appendChild(svgEl("line", {
+          x1: yx, y1: stemY1, x2: yx, y2: stemY2,
+          stroke: "rgba(61, 245, 155, 0.72)", "stroke-width": 1.8
         }));
         youG.appendChild(svgEl("rect", {
-          x: yx - pillW / 2, y: pillY, width: pillW, height: pillH, rx: 11,
-          fill: "#0c1d14", stroke: "#3df59b", "stroke-width": 2
+          x: pillX, y: pillY, width: pillW, height: pillH, rx: 10,
+          fill: "rgba(12, 29, 20, 0.64)", stroke: "rgba(61, 245, 155, 0.75)", "stroke-width": 1.5
         }));
         const youTxt = svgEl("text", {
-          x: yx, y: pillY + 15, "text-anchor": "middle", fill: "#eafff3",
-          "font-size": 12, "font-weight": 800, "letter-spacing": 0.4
+          x: pillX + pillW / 2, y: pillY + 13.5, "text-anchor": "middle", fill: "#eafff3",
+          "font-size": 11, "font-weight": 700, "letter-spacing": 0.3
         });
         youTxt.textContent = labelStr;
         youG.appendChild(youTxt);
@@ -1428,8 +1484,12 @@
 
         const top = document.createElement("div");
         top.className = "card-top";
+        const progHtml = (step.progress && step.progress.total > 1)
+          ? `<span class="progress-pill" title="Completed stages">${step.progress.done}/${step.progress.total}</span>`
+          : "";
         top.innerHTML = `<span class="kind-badge">${step.kind}</span><span class="quest-title">${escapeHtml(step.name)}</span>`
-          + (step.main ? `<span class="main-tag">Main</span>` : "");
+          + (step.main ? `<span class="main-tag">Main</span>` : "")
+          + progHtml;
         card.appendChild(top);
 
         if (step.place) {
@@ -1446,12 +1506,23 @@
           card.appendChild(r);
         }
 
-        if (step.lines && step.lines.length) {
+        const items = (step.checklist && step.checklist.length)
+          ? step.checklist
+          : (step.lines || []).map(ln => ({ text: ln, done: false }));
+        if (items.length) {
           const ul = document.createElement("ul");
           ul.className = "quest-objectives";
-          for (const ln of step.lines) {
+          for (const item of items) {
             const li = document.createElement("li");
-            li.textContent = ln;
+            if (item.done) li.className = "done";
+            const mark = document.createElement("span");
+            mark.className = "step-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = item.done ? "✕" : "○";
+            const txt = document.createElement("span");
+            txt.textContent = item.text;
+            li.appendChild(mark);
+            li.appendChild(txt);
             ul.appendChild(li);
           }
           card.appendChild(ul);

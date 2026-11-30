@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import world_graph as wg
+import wayfinder as wf
 from gd_formats import clean_text, lz4_block_decompress
 from screen_ocr import match_ocr_detail, match_ocr_zone
 
@@ -149,6 +150,31 @@ class TestWorldGraph(unittest.TestCase):
         self.assertEqual(conflag["label"], "Conflagration")
         self.assertIsNotNone(conflag["xy"])
         self.assertIsNone(match_ocr_zone("xyz"))
+
+    def test_active_steps_checklist_marks_completed_subtasks(self) -> None:
+        catalog = {
+            42: {
+                "area": "Barrowholm",
+                "name": "Test Multi-Step",
+                "file": "mq_test.qst",
+                "tasks": [
+                    {"title": "Step 1", "description": "", "objectives": ["Find the altar"]},
+                    {"title": "Step 2", "description": "", "objectives": ["Enter the void"]},
+                    {"title": "Step 3", "description": "", "objectives": ["Report back"]},
+                ],
+            }
+        }
+        quests = [{"id": 42, "tasks": [{"id": 1, "state": 3}, {"id": 2, "state": 2}, {"id": 3, "state": 1}]}]
+        steps = wf.active_steps(catalog, quests)
+        self.assertEqual(len(steps), 1)
+        self.assertEqual(steps[0]["progress"], {"done": 1, "total": 3})
+        self.assertEqual(
+            steps[0]["checklist"],
+            [
+                {"text": "Find the altar", "done": True},
+                {"text": "Enter the void", "done": False},
+            ],
+        )
 
 
 if __name__ == "__main__":
