@@ -95,7 +95,7 @@ def create_handler(service: WayfinderService):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Grim Dawn Quest Finder local HTML companion")
+    parser = argparse.ArgumentParser(description="Cairn Wayfinder — local HTML companion for Grim Dawn")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8765, help="Port (default: 8765)")
     parser.add_argument("--no-browser", action="store_true", help="Do not auto-open browser")
@@ -104,7 +104,7 @@ def main() -> None:
     service = WayfinderService()
     server = ThreadingHTTPServer((args.host, args.port), create_handler(service))
     url = f"http://{args.host}:{args.port}/"
-    print(f"Grim Dawn Quest Finder running locally at {url}")
+    print(f"Cairn Wayfinder running locally at {url}")
     print("Press Ctrl+C to stop.")
     if not args.no_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()

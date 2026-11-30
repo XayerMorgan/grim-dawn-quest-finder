@@ -3,7 +3,7 @@
 ## Safety & Privacy
 
 ### Does this inject into Grim Dawn or read game memory?
-**No.** Grim Dawn Quest Finder is strictly read-only. It parses your local save files (`quests.gdd`, `player.gdc`, `map.dat`) and installed game text archives (`Quests.arc`, `Text_EN.arc`) from disk. Even the optional **Live OCR** feature only captures a small strip of pixels from the game window header using Windows' built-in OCR—it never attaches to `Grim Dawn.exe`, never injects DLLs, and never reads process RAM.
+**No.** Cairn Wayfinder is strictly read-only. It parses your local save files (`quests.gdd`, `player.gdc`, `map.dat`) and installed game text archives (`Quests.arc`, `Text_EN.arc`) from disk. Even the optional **Live OCR** feature only captures a small strip of pixels from the game window header using Windows' built-in OCR—it never attaches to `Grim Dawn.exe`, never injects DLLs, and never reads process RAM.
 
 ### Does it send any data over the internet?
 **No.** Everything runs 100% locally on your PC with zero telemetry, zero external API calls, and zero open network ports.
@@ -34,7 +34,7 @@ No extra installs needed. It uses **Windows 10/11's built-in WinRT OCR (`Windows
 
 ### Does it work if Grim Dawn is installed on another drive or via GOG?
 - **Secondary Steam libraries (`D:\SteamLibrary`, etc.):** Detected automatically via Steam's `libraryfolders.vdf`.
-- **GOG or custom install folder:** Add `"game_dir": "D:\\Path\\To\\Grim Dawn"` to `settings.json` next to `GrimDawnQuestFinder.exe`.
+- **GOG or custom install folder:** Add `"game_dir": "D:\\Path\\To\\Grim Dawn"` to `settings.json` next to `CairnWayfinder.exe`.
 - **Cloud vs. Local saves:** Both Steam Cloud (`Steam\userdata\<id>\219990\remote\save\main`) and local saves (`Documents\My Games\Grim Dawn\save\main`) are detected automatically.
 
 ### What if I'm in the Crucible?

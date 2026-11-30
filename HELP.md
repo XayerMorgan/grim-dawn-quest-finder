@@ -1,8 +1,8 @@
-# Grim Dawn Quest Finder — Help & User Guide
+# Cairn Wayfinder (for Grim Dawn) — Help & User Guide
 
 ## What This App Does
 
-**Grim Dawn Quest Finder** is a standalone, always-on-top Windows desktop companion for *Grim Dawn* that tells you **where to go next** for your active quests—without injecting DLLs, reading game memory, or modifying game files.
+**Cairn Wayfinder** is a standalone, always-on-top Windows desktop companion for *Grim Dawn* that tells you **where to go next** for your active quests—without injecting DLLs, reading game memory, or modifying game files.
 
 It combines:
 1. **Read-only live save parsing** (`quests.gdd`, `player.gdc`, `map.dat`, and installed `Quests.arc` / `Text_EN.arc` archives) polled every **2 seconds**.
@@ -50,7 +50,7 @@ It combines:
 
 ## Settings (`settings.json`)
 
-Preferences are saved automatically to `settings.json` in the same folder as `GrimDawnQuestFinder.exe` (or `app.py`):
+Preferences are saved automatically to `settings.json` in the same folder as `CairnWayfinder.exe` (or `app.py`):
 - `character`, `difficulty` — Last selected character and difficulty
 - `font_scale` — Text scale (`0.8`–`2.0`)
 - `always_on_top` — Keep window above Grim Dawn (`true` / `false`)

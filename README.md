@@ -1,4 +1,4 @@
-# Grim Dawn Quest Finder
+# Cairn Wayfinder (for Grim Dawn)
 
 > A standalone, zero-injection Windows desktop companion for **Grim Dawn** that turns your active quest log into clear, turn-by-turn riftgate & compass wayfinding directions across **Cairn (Acts 1–6)** and **Korvan Basin (Act 7)**.
 
@@ -14,9 +14,9 @@
 
 Grim Dawn is a masterpiece ARPG, but its quest journal often hides *"where do I actually go next?"* inside multi-paragraph lore—and existing overlays either inject fragile C++ DLLs that break every patch, wrap mods in adware, or only list checkboxes without routing.
 
-**Grim Dawn Quest Finder** solves that cleanly:
+**Cairn Wayfinder** solves that cleanly:
 - **100% local & read-only:** Reads your save files (`quests.gdd`, `player.gdc`, `map.dat`) and installed quest text (`Quests.arc` / `Text_EN.arc`) directly from disk—never touches `Grim Dawn.exe` memory.
-- **No web server, no browser tabs:** Ships as a single double-clickable Windows desktop app (`GrimDawnQuestFinder.exe`) powered by Windows' native Edge WebView2 (`pywebview`).
+- **No web server, no browser tabs:** Ships as a single double-clickable Windows desktop app (`CairnWayfinder.exe`) powered by Windows' native Edge WebView2 (`pywebview`).
 
 ---
 
@@ -32,7 +32,7 @@ Grim Dawn is a masterpiece ARPG, but its quest journal often hides *"where do I 
 
 ## Quick Start (Standalone Windows App)
 
-1. Download [`dist/GrimDawnQuestFinder.exe`](dist/GrimDawnQuestFinder.exe) (single-file Windows executable).
+1. Download [`dist/CairnWayfinder.exe`](dist/CairnWayfinder.exe) (single-file Windows executable).
 2. Double-click to run—no Python installation or web server needed.
 3. Dock it next to Grim Dawn (or toggle **Always on top**).
 
@@ -56,7 +56,7 @@ python wayfinder.py --dump
 python -m unittest discover -s tests -v
 
 # Rebuild the standalone Windows executable
-python -m PyInstaller --noconfirm --onefile --windowed --name GrimDawnQuestFinder `
+python -m PyInstaller --noconfirm --onefile --windowed --name CairnWayfinder --icon "assets/icon.ico" `
   --add-data "web/index.html;web" --add-data "world.json;." --add-data "spawns.json;." app.py
 ```
 

@@ -177,7 +177,7 @@ def main() -> None:
     size_state = {"w": width, "h": height}
 
     window = webview.create_window(
-        title="Grim Dawn Quest Finder",
+        title="Cairn Wayfinder — for Grim Dawn",
         html=_load_html(),
         js_api=api,
         width=width,
