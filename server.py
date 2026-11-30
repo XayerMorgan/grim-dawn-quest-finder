@@ -83,7 +83,7 @@ def create_handler(service: WayfinderService):
                 except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
                     self._send_json({"ok": False, "error": str(exc)}, HTTPStatus.BAD_REQUEST)
                     return
-                allowed = {"character", "difficulty", "font_scale", "region", "always_on_top", "opacity"}
+                allowed = {"character", "difficulty", "font_scale", "region", "always_on_top", "opacity", "theme"}
                 clean = {k: v for k, v in patch.items() if k in allowed}
                 with lock:
                     updated = service.update_settings(clean)

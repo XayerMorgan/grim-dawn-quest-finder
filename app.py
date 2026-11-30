@@ -24,6 +24,7 @@ ALLOWED_SETTINGS = {
     "always_on_top",
     "opacity",
     "live_ocr",
+    "theme",
 }
 
 
